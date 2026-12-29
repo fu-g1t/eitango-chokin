@@ -83,12 +83,19 @@ const fixed = (id, fmt) => !!S.fixed[id]?.[fmt]; // 間違えたあと、同じ�
 const missIds = fmt => Object.keys(S.miss).filter(id => !fmt || S.miss[id][fmt]).map(Number);
 
 // ---- 画面 ----
+// 背景色。色の中身は index.html の [data-bgc]
+const BGC = { blue: '薄い青', cream: '生成り', green: 'くすみ緑' };
+function paint() {
+  const r = document.documentElement; r.dataset.bgc = BGC[S.bgc] ? S.bgc : 'blue';
+  document.querySelector('meta[name=theme-color]')?.setAttribute('content', getComputedStyle(r).getPropertyValue('--bg').trim());
+}
 function draw() {
+  paint();
   if (T) return drawTest();
   const next = goods().filter(g => g.cost != null).sort((a, b) => a.cost - b.cost)[0], p = next ? Math.min(1, S.money / next.cost) : 1;
   const m = missIds().length, tabs = { test: 'テスト', shop: '強化', wear: 'おしゃれ', miss: `間違い${m ? ' ' + m : ''}`, log: '記録' };
   app.innerHTML = `<header><div class="hero"><div><h1>英単語++</h1><div class="yen ${yen(S.money).length > 9 ? 'long' : ''}">${yen(S.money)}<small>円</small></div>
-<div class="goal">${next ? (p >= 1 ? `「${esc(next.name)}」が買えます` : `「${esc(next.name)}」まで あと${yen(Math.ceil(next.cost - S.money))}円`) : '全部買いました'}<div class="bar"><i style="width:${p * 100}%"></i></div></div></div>${chara(p >= 1 ? 'glad' : 'calm')}</div></header>
+<div class="goal">${next ? (p >= 1 ? `「${esc(next.name)}」が買えます` : `「${esc(next.name)}」まで あと${yen(Math.ceil(next.cost - S.money))}円`) : '全部買いました'}<div class="bar"><i style="width:${p * 100}%"></i></div></div></div>${chara(p >= 1 && tab !== 'wear' ? 'glad' : 'calm')}</div></header>
 <nav><div>${Object.entries(tabs).map(([k, v]) => `<button data-a="tab" data-v="${k}" aria-current="${k === tab}">${v}</button>`).join('')}</div></nav>
 <div class="wrap">${{ test: vTest, shop: vShop, wear: vWear, miss: vMiss, log: vLog }[tab]()}</div>`;
   pay = false;
@@ -127,7 +134,7 @@ function vWear() {
   const look = w && !on ? { ...S.wear, [w.slot]: trying } : S.wear, hidden = all.filter(k => !wearSeen(S, k)), next = hidden[0];
   const btn = !w ? '' : own ? `<button class="hot big" data-a="puton" data-v="${trying}">${on ? 'はずす' : 'これにする'}</button>`
     : `<button class="hot big" data-a="wbuy" data-v="${trying}" ${w.cost <= S.money ? '' : 'disabled'}>${w.cost <= S.money ? man(w.cost) + '円で買う' : 'あと' + yen(Math.ceil(w.cost - S.money)) + '円'}</button>`;
-  return `<div class="closet"><section class="card try">${chara('glad', look)}<h2>${w ? w.name + (own ? '' : '（試着中）') : 'いまのすがた'}</h2><p class="mut">${w ? (own ? slots[w.slot] : `${man(w.cost)}円`) : 'えらぶと試着できます'}</p>${btn}</section>
+  return `<div class="closet"><section class="card try">${chara('calm', look)}<h2>${w ? w.name + (own ? '' : '（試着中）') : 'いまのすがた'}</h2><p class="mut">${w ? (own ? slots[w.slot] : `${man(w.cost)}円`) : 'えらぶと試着できます'}</p>${btn}</section>
 <div><section class="card"><div class="row"><h2>集めたおしゃれ</h2><b class="count">${mine} / ${all.length}</b></div><div class="bar"><i style="width:${mine / all.length * 100}%"></i></div>
 <p class="mut" style="margin-top:8px">身につけられるのは、部位ごとに1つです。${next ? `合計${man(RULE.wear[next].cost * RULE.wearShow)}円かせぐと、次の商品が並びます（いま${yen(S.total)}円）。` : ''}</p></section>
 ${Object.entries(slots).map(([sl, name]) => { const ks = all.filter(k => RULE.wear[k].slot === sl && wearSeen(S, k)); return ks.length ? `<section class="card"><h2>${name}</h2><div class="tiles">${ks.map(k => { const x = RULE.wear[k], o = S.own.includes(k), u = S.wear[sl] === k;
@@ -144,7 +151,8 @@ function vLog() {
   const it = [['正答率', ok + ng ? Math.round(ok / (ok + ng) * 100) + '%' : 'まだなし'], ['受けたテスト', S.tests + '回'], ['全問正解', S.perfects + '回'], ['デイリー制覇', S.sets + '回'], ['かせいだ合計', yen(S.total) + '円']]; if (S.pp) it.push(['周回でもらった倍率', lapMul(S) + '倍']);
   return `<div class="cols"><section class="card"><h2>これまでの記録</h2><div class="stats">${it.map(([a, b]) => `<div${a === 'かせいだ合計' ? ' class="full"' : ''}><small>${a}</small><b>${b}</b></div>`).join('')}</div></section>
 <div><section class="card"><h2>正解したことがある単語</h2>${FORMATS.map(f => `<div class="today"><div class="row"><b>${F[f].name}</b><span>${okIn(f)} / ${W.length}語</span></div><div class="bar"><i style="width:${okIn(f) / W.length * 100}%"></i></div></div>`).join('')}</section>
-<section class="card"><h2>設定</h2>${sw('auto', S.auto, '正解したら自動で次へ')}<p id="cloud" class="mut" style="margin:12px 0">${cloudText()}</p><div class="row" style="margin-bottom:12px"><b>記録の引きつぎ</b><span style="display:flex;gap:8px"><button class="sm" style="white-space:nowrap" data-a="xout">書き出す</button><button class="sm" style="white-space:nowrap" data-a="xin">読み込む</button></span></div><button data-a="reset">最初からやり直す（全部消す）</button></section></div></div>`;
+<section class="card"><h2>設定</h2>${sw('auto', S.auto, '正解したら自動で次へ')}<p id="cloud" class="mut" style="margin:12px 0">${cloudText()}</p><div class="row" style="margin-bottom:12px"><b>記録の引きつぎ</b><span style="display:flex;gap:8px"><button class="sm" style="white-space:nowrap" data-a="xout">書き出す</button><button class="sm" style="white-space:nowrap" data-a="xin">読み込む</button></span></div><button data-a="reset">最初からやり直す（全部消す）</button></section>
+<section class="card"><h2>背景色</h2><div class="chips">${Object.entries(BGC).map(([k, n]) => `<button class="bgc" data-a="bgc" data-v="${k}" aria-pressed="${document.documentElement.dataset.bgc === k}"><i data-bgc="${k}"></i>${n}</button>`).join('')}</div></section></div></div>`;
 }
 
 // ---- テスト ----
@@ -299,6 +307,7 @@ try(v) { trying = trying === v ? null : v; draw(); $(`[data-a=try][data-v="${v}"
   wbuy(v) { const w = RULE.wear[v]; if (!w || S.own.includes(v) || w.cost > S.money || !wearSeen(S, v)) return;
     S.money -= w.cost; S.own.push(v); S.wear[w.slot] = v; save(); pay = true; draw(); toast(w.name + ' を買いました'); },
   puton(v) { const k = RULE.wear[v].slot; S.wear[k] = S.wear[k] === v ? null : v; save(); draw(); },
+  bgc(v) { S.bgc = v; save(); draw(); $(`[data-a=bgc][data-v=${v}]`)?.focus({ preventScroll: true }); },
   auto() { S.auto = !S.auto; save(); draw(); },
   quit() { clearTimeout(timer); ask('テストを中断しますか？', 'ここまでにかせいだお金と間違いリストは残ります。', '中断する', () => { T = null; put(TKEY, null); tab = 'test'; draw(); }); },
   reset() { ask('全部消しますか？', 'お金、強化、単語の記録、間違いリストがすべて消え、元に戻せません。', '全部消す', () => { const rev = S.rev; S = newState(); S.rev = rev; save(); tab = 'test'; draw(); }); },

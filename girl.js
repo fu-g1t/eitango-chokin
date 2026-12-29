@@ -27,12 +27,13 @@ const HCOL={base:'#56648f',brown:'#8a5238',black:'#4a4450',blond:'#e9c86b',pinkh
 const drill=c=>[[74,196,31],[66,226,31],[62,256,29],[61,284,25],[64,309,19],[69,329,12]].reverse().map(([x,y,r])=>g(`rotate(-14 ${x} ${y})`,`<ellipse cx="${x}" cy="${y}" rx="${r}" ry="21" fill="${c.h}" stroke="${L}" stroke-width="6"/>`+p(`M${x-r*.55} ${y+7}Q${x} ${y+13} ${x+r*.6} ${y+4}`,'none',4,c.d))).join('');
 const short=c=>p('M92 180C84 250 110 296 140 298L268 298C300 294 326 250 316 180Z',c.d);
 const bun=c=>ci(114,66,37,c.h,6)+p('M96 74C92 54 112 42 126 52C138 62 128 80 116 74','none',4.5,c.d);
+const tails2=(c,k)=>{const t=g(`translate(306 150) scale(${k}) translate(-306 -150)`,p(tail,c.h,+(6/k).toFixed(2)));return t+mirror(t)+short(c);};
 const HAIR={ // back=顔の後ろ, side=結んだ髪
  side:{back:c=>p(bob,c.d),side:c=>p('M300 112C330 84 366 92 376 130C363 123 355 126 353 132C364 146 361 164 350 174C346 150 330 132 304 126Z',c.h),top:ring},
  bob:{back:c=>p(bob,c.d)},
  longhair:{back:c=>p(long,c.d)},
- twin:{back:c=>p(tail,c.h)+mirror(p(tail,c.h))+short(c)},
- up:{ay:-50,back:(c,cover)=>(cover?'':g('translate(91 -42)',bun(c)))+short(c)},
+ twin:{back:c=>tails2(c,.65)},bigtwin:{back:c=>tails2(c,.8)},minitwin:{back:c=>tails2(c,.5)},
+ up:{bald:1,back:(c,cover)=>(cover?'':g('translate(91 -24)',bun(c)))+short(c)}, // bald=アホ毛なし
  up2:{back:c=>bun(c)+mirror(bun(c))+short(c)},
  curl:{back:c=>drill(c)+mirror(drill(c))+short(c)}};
 
@@ -198,7 +199,7 @@ const COINS=`<g class="coin">${[[40,70],[372,46],[404,130]].map(a=>ci(a[0],a[1],
 let uid=0;
 function draw(mood='calm',w={},coin=false,part=''){
  if(!has(browM,mood))mood='calm';
- const h=HCOL[has(HCOL,w.hcol)?w.hcol:'base'],c={h,d:mix(h,20,.24)},H=HAIR[has(HAIR,w.hair)?w.hair:'side'],hat=has(HAT,w.hat)?HAT[w.hat]:{ay:0,d:''},cover=['knit','beret','straw','topper','witchhat'].includes(w.hat),ay=hat.ay===null?null:cover?hat.ay:hat.ay+(H.ay||0),o=WEAR[has(WEAR,w.body)?w.body:'base'],body=o.body||BODY;
+ const h=HCOL[has(HCOL,w.hcol)?w.hcol:'base'],c={h,d:mix(h,20,.24)},H=HAIR[has(HAIR,w.hair)?w.hair:'side'],hat=has(HAT,w.hat)?HAT[w.hat]:{ay:0,d:''},cover=['knit','beret','straw','topper','witchhat'].includes(w.hat),ay=H.bald&&!cover?null:hat.ay,o=WEAR[has(WEAR,w.body)?w.body:'base'],body=o.body||BODY;
  const M=limbs(o,has(HOLD,w.hold)?w.hold:'',mood),part1=(t,k)=>has(t,k)?t[k]:'',id='gb'+ ++uid;
  const headT='translate(0 0) rotate(-4 202 285)',bodyT='translate(202 290) scale(.88) translate(-202 -290)';
  // 虹色のドレスのしま
