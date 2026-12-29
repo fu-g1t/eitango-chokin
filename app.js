@@ -79,6 +79,7 @@ function bulk() {
   for (;;) { const k = ks.reduce((a, b) => cost[b] < cost[a] ? b : a); if (cost[k] > money) break; money -= cost[k]; cost[k] = upCost(k, ++lv[k]); n++; }
   return { lv, money, n, sum: S.money - money };
 }
+const fixed = (id, fmt) => !!S.fixed[id]?.[fmt]; // 間違えたあと、同じ形式で正解した
 const missIds = fmt => Object.keys(S.miss).filter(id => !fmt || S.miss[id][fmt]).map(Number);
 
 // ---- 画面 ----
@@ -102,7 +103,7 @@ function vTest() {
 <section class="card"><h2>どこから出す？</h2><div class="chips rgs">${Array.from({ length: S.rg }, (_, i) => `<button data-a="rg" data-v="${i + 1}" aria-pressed="${!fromMiss && s.rg === i + 1}">${rangeName(i + 1)}</button>`).join('')}</div>
 ${S.co.length ? `<div class="chips">${Object.keys(RULE.courses).filter(k => S.co.includes(k)).map(k => `<button data-a="rg" data-v="${k}" aria-pressed="${!fromMiss && s.rg === k}">コース ${rangeName(k)}（${RULE.courses[k].mul}倍）</button>`).join('')}</div>` : ''}
 <div class="chips"><button data-a="src" aria-pressed="${fromMiss}" ${cnt ? '' : 'disabled'}>間違いリスト（この形式 ${cnt}語）</button></div>
-${fromMiss ? `<p class="mut" style="margin-top:8px">正解すると解決になり、その問題の報酬が${RULE.solveMul}倍です。</p>` : `<div class="today"><div class="row"><b>今日の正解 ${did} / ${ids.length}語</b><span class="mut">これまで ${known}語</span></div><div class="bar"><i style="width:${did / ids.length * 100}%"></i></div>
+${fromMiss ? `<p class="mut" style="margin-top:8px">✓ のない単語は報酬が${RULE.solveMul}倍です。</p>` : `<div class="today"><div class="row"><b>今日の正解 ${did} / ${ids.length}語</b><span class="mut">これまで ${known}語</span></div><div class="bar"><i style="width:${did / ids.length * 100}%"></i></div>
 <p class="mut">「${f.name}」の ${rangeName(s.rg)} での数です。${course ? `この中の100語ごとに、今日全部正解するとデイリー制覇ボーナスがもらえます。` : d.done[dk] ? 'この100語は今日制覇しました！' : `今日のうちに100語全部に正解すると、この100語で今日かせいだ額の${rate}を「デイリー制覇ボーナス」としてもらえます。${d.sum[dk] ? `いまのところ${yen(d.sum[dk] * setRate(S))}円です。` : ''}`}</p></div>
 ${sw('fresh', S.fresh, '今日まだ正解していない単語を優先')}`}
 ${f.choice ? `<h3 style="margin-top:14px">選択肢の数</h3><div class="chips">${[3, 4, 5].map(c => `<button data-a="ch" data-v="${c}" aria-pressed="${s.ch === c}" ${c <= S.ch ? '' : 'disabled'}>${c}択</button>`).join('')}</div>` : ''}
@@ -134,9 +135,9 @@ ${Object.entries(slots).map(([sl, name]) => { const ks = all.filter(k => RULE.we
 }
 function vMiss() {
   const ids = missIds().sort((a, b) => a - b);
-  if (!ids.length) return `<section class="card"><h2>間違いリストは空です</h2><p>テストで間違えた単語がここに入り、同じ形式で正解すると解決して消えます。</p></section>`;
-  return `<section class="card"><h2>間違いリスト ${ids.length}語</h2><p class="mut">間違えたときと同じ形式で正解すると消えます。入力ミスなどは「消す」で外せます。</p><div class="chips rv">${FORMATS.filter(f => missIds(f).length).map(f => `<button data-a="review" data-v="${f}" ${S.fmts.includes(f) ? '' : 'disabled'}>${F[f].name} ${missIds(f).length}語を解く</button>`).join('')}</div>
-<div style="margin-top:10px">${ids.map(id => { const w = word(id); return `<div class="row miss"><div><b>${esc(w.en)}</b> ${esc(w.ja)}<div class="tags">${FORMATS.filter(f => S.miss[id][f]).map(f => `<span>${F[f].name} ×${S.miss[id][f]}</span>`).join('')}</div></div><button class="sm" data-a="del" data-v="${id}" aria-label="${esc(w.en)}をリストから消す">消す</button></div>`; }).join('')}</div></section>`;
+  if (!ids.length) return `<section class="card"><h2>間違いリストは空です</h2><p>テストで間違えた単語がここに入ります。</p></section>`;
+  return `<section class="card"><h2>間違いリスト ${ids.length}語</h2><p class="mut">正解で ✓、「消す」で消えます。</p><div class="chips rv">${FORMATS.filter(f => missIds(f).length).map(f => `<button data-a="review" data-v="${f}" ${S.fmts.includes(f) ? '' : 'disabled'}>${F[f].name} ${missIds(f).length}語を解く</button>`).join('')}</div>
+<div style="margin-top:10px">${ids.map(id => { const w = word(id); return `<div class="row miss"><div><b>${esc(w.en)}</b> ${esc(w.ja)}<div class="tags">${FORMATS.filter(f => S.miss[id][f]).map(f => `<span${fixed(id, f) ? ' class="ok"' : ''}>${F[f].name} ×${S.miss[id][f]}${fixed(id, f) ? ' ✓' : ''}</span>`).join('')}</div></div><button class="sm" data-a="del" data-v="${id}" aria-label="${esc(w.en)}をリストから消す">消す</button></div>`; }).join('')}</div></section>`;
 }
 function vLog() {
   const v = Object.values(S.rec).flatMap(r => Object.values(r)), okIn = f => Object.values(S.rec[f] || {}).filter(x => x[0]).length, ok = v.reduce((a, x) => a + x[0], 0), ng = v.reduce((a, x) => a + x[1], 0);
@@ -147,11 +148,13 @@ function vLog() {
 }
 
 // ---- テスト ----
+// 間違いリストの優先順: 0 未解決、1 解決済み、2 今日もう正解した
+const missTier = fmt => { const t = tierOf(S, fmt); return id => !fixed(id, fmt) ? 0 : t(id) === 2 ? 2 : 1; };
 function start() {
   const s = S.sel, mine = s.src === 'miss';
   const pool = mine ? missIds(s.fmt).map(word) : W.filter(w => inRange(s.rg, w.id));
   if (!pool.length) return;
-  const qs = makeTest(W, pool, s.fmt, s.ch, !mine && S.fresh ? tierOf(S, s.fmt) : undefined), gold = {};
+  const qs = makeTest(W, pool, s.fmt, s.ch, mine ? missTier(s.fmt) : S.fresh ? tierOf(S, s.fmt) : undefined), gold = {};
   for (const id of qs.flatMap(q => q.ids || [q.id])) if (Math.random() < luckyRate(S.lv.lucky)) gold[id] = 1;
   T = { total0: S.total, fmt: s.fmt, ch: s.ch, range: mine ? null : s.rg, qs, gold, sets: [], i: 0, marks: [], streak: 0, best: 0, earn: 0, solved: 0, fb: null, links: {}, sel: null };
   put(TKEY, T); draw(); scrollTo(0, 0);
@@ -164,7 +167,7 @@ function grade(id, ok, said) {
   if (ok) {
     st[0]++; T.streak++; T.best = Math.max(T.best, T.streak);
     const m = S.miss[id];
-    if (RULE.solves(m, T.fmt)) { r.solved = true; T.solved++; delete m[T.fmt]; if (!Object.keys(m).length) delete S.miss[id]; }
+    if (RULE.solves(m, T.fmt) && !fixed(id, T.fmt)) { r.solved = true; T.solved++; (S.fixed[id] = S.fixed[id] || {})[T.fmt] = 1; } // リストには残す。報酬の倍率は1回の間違いにつき1度
     const first = !done[id]; done[id] = 1;
     r.yen = reward(S, T.fmt, T.ch, id, T.streak, { solved: r.solved, first, last: T.marks.length === RULE.questions, lucky: T.gold?.[id], range: T.range });
     gain(r.yen); T.earn += r.yen;
@@ -174,7 +177,7 @@ function grade(id, ok, said) {
       const b = Math.round(d.sum[dk] * setRate(S)); d.done[dk] = 1; S.sets++;
       gain(b); r.set = { name: rangeName(k), yen: b }; (T.sets = T.sets || []).push(r.set);
     }
-  } else { st[1]++; T.streak = 0; const m = S.miss[id] || (S.miss[id] = {}); m[T.fmt] = (m[T.fmt] || 0) + 1; }
+  } else { st[1]++; T.streak = 0; const m = S.miss[id] || (S.miss[id] = {}); m[T.fmt] = (m[T.fmt] || 0) + 1; if (fixed(id, T.fmt)) { r.was = true; delete S.fixed[id][T.fmt]; } }
   return r;
 }
 function answered(list) {
@@ -283,14 +286,14 @@ const act = {
   tab(v) { tab = v; trying = null; draw(); if (v !== 'test') scrollTo(0, 0); },
   fmt(v) { S.sel.fmt = v; if (S.sel.src === 'miss' && !missIds(v).length) S.sel.src = 'range'; save(); draw(); },
   rg(v) { S.sel.rg = RULE.courses[v] ? v : +v; S.sel.src = 'range'; save(); draw(); }, ch(v) { S.sel.ch = +v; save(); draw(); }, src() { S.sel.src = 'miss'; save(); draw(); },
-  start, again() { if (S.sel.src === 'miss' && !missIds(S.sel.fmt).length) { S.sel.src = 'range'; tab = 'test'; toast('この形式の間違いは全部解決しました'); return draw(); } start(); },
+  start, again() { if (S.sel.src === 'miss' && !missIds(S.sel.fmt).length) { S.sel.src = 'range'; tab = 'test'; toast('この形式の間違いはもうありません'); return draw(); } start(); },
   review(v) { S.sel.fmt = v; S.sel.src = 'miss'; start(); },
   buy, bulk() { const b = bulk(); if (!b.n) return; S.lv = b.lv; S.money = b.money; save(); draw(); toast(`強化を${b.n}個買いました（${yenShort(b.sum)}円）`); }, ans: answer, next, pin,
   check() { if (!T.fb) answered(T.qs[T.i].ids.map(id => grade(id, T.links[id] === id))); },
   undo(v) { const r = T.fb.find(x => x.id === +v), m = S.miss[v]; if (r.undone) return; r.undone = true;
-    if (m && m[T.fmt] && --m[T.fmt] <= 0) delete m[T.fmt]; if (m && !Object.keys(m).length) delete S.miss[v];
+    if (m && m[T.fmt] && --m[T.fmt] <= 0) delete m[T.fmt]; if (m && !Object.keys(m).length) { delete S.miss[v]; delete S.fixed[v]; } else if (r.was) (S.fixed[v] = S.fixed[v] || {})[T.fmt] = 1;
     const st = S.rec[T.fmt]?.[v]; if (st) st[1] = Math.max(0, st[1] - 1); save(); put(TKEY, T); drawTest(); },
-  del(v) { delete S.miss[v]; if (!missIds(S.sel.fmt).length) S.sel.src = 'range'; save(); draw(); toast(word(+v).en + ' を消しました'); },
+  del(v) { delete S.miss[v]; delete S.fixed[v]; if (!missIds(S.sel.fmt).length) S.sel.src = 'range'; save(); draw(); toast(word(+v).en + ' を消しました'); },
   fresh() { S.fresh = !S.fresh; save(); draw(); $('[data-a=fresh]')?.focus({ preventScroll: true }); },
 try(v) { trying = trying === v ? null : v; draw(); $(`[data-a=try][data-v="${v}"]`)?.focus({ preventScroll: true }); },
   wbuy(v) { const w = RULE.wear[v]; if (!w || S.own.includes(v) || w.cost > S.money || !wearSeen(S, v)) return;

@@ -140,7 +140,7 @@ const pct = v => v < 10 ? Math.round(v * 100) + '%' : (v < 1000 ? v.toFixed(1) :
 const upCost = (k, l) => roundCost(Math.min(LIMIT, RULE.up[k].cost(l)));
 
 const newState = () => ({ v: 3, rev: 0, money: 0, run: 0, total: 0, lv: Object.fromEntries(Object.keys(RULE.up).map(k => [k, 0])),
-  fmts: ['ej'], ch: 3, rg: 1, co: [], pp: 0, laps: 0, miss: {}, tests: 0, perfects: 0, sets: 0,
+  fmts: ['ej'], ch: 3, rg: 1, co: [], pp: 0, laps: 0, miss: {}, fixed: {}, tests: 0, perfects: 0, sets: 0,
   rec: {},                // 形式ごとの記録 rec[形式][番号] = [正解数, 間違い数]
   day: { d: '' },         // 今日の記録
   own: [], wear: {},
