@@ -202,7 +202,7 @@ function finish() {
 }
 function drawResult() {
   const r = last, fresh = r.total0 == null ? [] : wearList.filter(k => wearSeen(S, k) && !wearSeen(S, k, r.total0)), can = goods().some(g => g.cost != null && g.cost <= S.money);
-  app.innerHTML = `<div class="wrap" style="max-width:640px"><section class="card res">${chara(r.ok * 2 >= r.n ? 'glad' : 'sad')}<h2>${r.n}問中 ${r.ok}問正解</h2><div class="yen">+${yen(r.earn + r.bonus + (r.sets || []).reduce((a, x) => a + x.yen, 0))}<small>円</small></div>
+  app.innerHTML = `<div class="wrap" style="max-width:640px"><section class="card res">${chara(r.perfect ? 'joy' : r.ok * 2 >= r.n ? 'glad' : 'sad')}<h2>${r.n}問中 ${r.ok}問正解</h2><div class="yen">+${yen(r.earn + r.bonus + (r.sets || []).reduce((a, x) => a + x.yen, 0))}<small>円</small></div>
 ${(r.sets || []).map(x => `<p class="win">${x.name} を制覇！ デイリー制覇ボーナス ${yen(x.yen)}円</p>`).join('')}<p>${[r.perfect ? '全問正解！' : '', r.bonus ? `全問正解ボーナス ${yen(r.bonus)}円` : '', `最高 ${r.best}問連続`, r.solved ? `間違いを${r.solved}語解決` : ''].filter(Boolean).join('　')}</p>
 ${fresh.length ? `<p class="win">おしゃれに新商品：${fresh.map(k => RULE.wear[k].name).join('、')}</p>` : ''}<div class="list"><button class="hot big" data-a="again">同じテストをもう一度</button><button data-a="tab" data-v="shop">${can ? '強化を買う（買えるものがあります）' : '強化を見る'}</button><button data-a="tab" data-v="test">テストをえらぶ</button></div></section></div>`;
   pay = false; scrollTo(0, 0);

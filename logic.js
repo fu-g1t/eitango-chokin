@@ -42,7 +42,7 @@ const RULE = {
   },
   luckyMul: 5,              // 金の問題の Lv.1 の倍率。1レベルごとに upRate ずつ増える。確率は step ずつ増え、prob レベルで止まる
   // おしゃれの部位。身につけられるのは各1つ
-  slots: { hat: '頭', hair: '髪型', hcol: '髪の色', face: '顔', neck: '首', body: '服', hold: '持ちもの', bg: '背景' },
+  slots: { hat: '頭', hair: '髪型', hcol: '髪の色', face: '顔', neck: '首', body: '服', hold: '持ちもの', back: '背中', bg: '背景' },
   wearShow: 0.1,            // 今までの合計が値段のこの割合に届いたら、商品を並べる
   // おしゃれ。報酬には影響しない。絵は girl.js（背景の一部は pig.js）。ブタが主役だった版は project-files/game-pig/
   wear: {
@@ -96,6 +96,26 @@ const RULE = {
     wand: { name: '魔法の杖', slot: 'hold', cost: 8e9 },
     fire: { name: '花火', slot: 'bg', cost: 3e7 },
     snow: { name: '雪の森', slot: 'bg', cost: 3e8 },
+    patch: { name: 'ばんそうこう', slot: 'face', cost: 2e3 },
+    brown: { name: '茶色の髪', slot: 'hcol', cost: 6e3 },
+    blush: { name: 'ほっぺ', slot: 'face', cost: 1.2e4 },
+    candy: { name: 'ペロペロキャンディ', slot: 'hold', cost: 1.5e5 },
+    beret: { name: 'ベレー帽', slot: 'hat', cost: 8e5 },
+    hood: { name: 'パーカー', slot: 'body', cost: 1.5e7 },
+    mikan: { name: 'みかん色の髪', slot: 'hcol', cost: 2e7 },
+    bag: { name: 'ランドセル', slot: 'back', cost: 8e7 },
+    up2: { name: 'ふたつおだんご', slot: 'hair', cost: 1.2e8 },
+    lens: { name: '虫めがね', slot: 'hold', cost: 1.5e9 },
+    sailor: { name: 'セーラー服', slot: 'body', cost: 2e10 },
+    mint: { name: 'ミント色の髪', slot: 'hcol', cost: 8e10 },
+    fuji: { name: 'ふじ色の髪', slot: 'hcol', cost: 8e11 },
+    longhair: { name: 'ぼさロング', slot: 'hair', cost: 2e12 },
+    book: { name: '辞書の盾', slot: 'hold', cost: 2e15 },
+    pencil: { name: 'えんぴつの剣', slot: 'hold', cost: 7e15 },
+    cape: { name: 'マント', slot: 'back', cost: 2e16 },
+    armor: { name: 'てつのよろい', slot: 'body', cost: 6e16 },
+    wing: { name: 'はね', slot: 'back', cost: 3e17 },
+    king: { name: '王様の服', slot: 'body', cost: 7e17 },
   },
   streakCap: 10,
   solveMul: 2,              // 間違いリストの単語を解決したときの倍率
