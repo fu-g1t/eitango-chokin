@@ -42,7 +42,7 @@ const RULE = {
   },
   luckyMul: 5,              // 金の問題の Lv.1 の倍率。1レベルごとに upRate ずつ増える。確率は step ずつ増え、prob レベルで止まる
   slots: { hat: '頭', face: '顔', neck: '首', body: '体の色', bg: '背景' }, // おしゃれの部位。身につけられるのは各1つ
-  wearShow: 0.01,           // 今までの合計が値段のこの割合に届いたら、商品を並べる
+  wearShow: 0.1,            // 今までの合計が値段のこの割合に届いたら、商品を並べる
   wear: {                   // ブタのおしゃれ。報酬には影響しない。絵は pig.js
     ribbon: { name: '青いリボン', slot: 'hat', cost: 1e3 },
     scarf: { name: '緑のマフラー', slot: 'neck', cost: 3e3 },
