@@ -9,7 +9,7 @@ window.getWords = async () => {
   if (saved) try { return await open(b64.from(saved)); } catch {}
   return new Promise(done => {
     const app = document.querySelector('#app');
-    app.innerHTML = '<div class="wrap" style="max-width:480px"><h1>英単語ちょきん</h1><section class="card"><h2>合言葉を入力</h2><p id="lm" style="margin-top:8px">この端末では最初の1回だけです。</p><form id="lf"><input id="lp" aria-label="合言葉" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false"><button class="hot big">開く</button></form></section></div>';
+    app.innerHTML = '<div class="wrap" style="max-width:480px"><h1>英単語++</h1><section class="card"><h2>合言葉を入力</h2><p id="lm" style="margin-top:8px">この端末では最初の1回だけです。</p><form id="lf"><input id="lp" aria-label="合言葉" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false"><button class="hot big">開く</button></form></section></div>';
     document.querySelector('#lf').addEventListener('submit', async e => {
       e.preventDefault(); e.stopPropagation(); const m = document.querySelector('#lm'); m.textContent = '確認しています…';
       const p = document.querySelector('#lp').value.toLowerCase().replace(/[^a-z0-9]/g, '');

@@ -86,7 +86,7 @@ function draw() {
   if (T) return drawTest();
   const next = goods().filter(g => g.cost != null).sort((a, b) => a.cost - b.cost)[0], p = next ? Math.min(1, S.money / next.cost) : 1;
   const m = missIds().length, tabs = { test: 'テスト', shop: '強化', wear: 'おしゃれ', miss: `間違い${m ? ' ' + m : ''}`, log: '記録' };
-  app.innerHTML = `<header><div class="hero"><div><h1>英単語ちょきん</h1><div class="yen ${yen(S.money).length > 9 ? 'long' : ''}">${yen(S.money)}<small>円</small></div>
+  app.innerHTML = `<header><div class="hero"><div><h1>英単語++</h1><div class="yen ${yen(S.money).length > 9 ? 'long' : ''}">${yen(S.money)}<small>円</small></div>
 <div class="goal">${next ? (p >= 1 ? `「${esc(next.name)}」が買えます` : `「${esc(next.name)}」まで あと${yen(Math.ceil(next.cost - S.money))}円`) : '全部買いました'}<div class="bar"><i style="width:${p * 100}%"></i></div></div></div>${chara(p >= 1 ? 'glad' : 'calm')}</div></header>
 <nav><div>${Object.entries(tabs).map(([k, v]) => `<button data-a="tab" data-v="${k}" aria-current="${k === tab}">${v}</button>`).join('')}</div></nav>
 <div class="wrap">${{ test: vTest, shop: vShop, wear: vWear, miss: vMiss, log: vLog }[tab]()}</div>`;
@@ -315,5 +315,5 @@ loadWords.then(d => {
   W = prepare(d); const had = read(KEY); if (had) adopt(had);
   let shown = false; const first = () => { if (shown) return; shown = true; T = read(TKEY); if (T && F[T.fmt].choice) T.ch = Math.max(3, T.ch); if (T?.fb && S.auto && T.fb.every(r => r.ok && !r.set)) timer = setTimeout(next, 1000); draw(); };
   connect(first); if (had) first(); else setTimeout(first, 8000);
-}).catch(() => { app.innerHTML = '<div class="wrap"><h1>英単語ちょきん</h1><p>単語リストを読み込めませんでした。通信できる場所でページを開き直してください。</p></div>'; });
+}).catch(() => { app.innerHTML = '<div class="wrap"><h1>英単語++</h1><p>単語リストを読み込めませんでした。通信できる場所でページを開き直してください。</p></div>'; });
 }
