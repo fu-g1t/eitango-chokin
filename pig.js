@@ -59,6 +59,6 @@ const PIG = (() => {
 ${['neck', 'face', 'hat'].map(k => wearArt[w[k]] || '').join('')}
 <g class="coin"><circle cx="138" cy="34" r="17" fill="#ffc21a" stroke="#b87400" stroke-width="4"/><path d="M138 26v16" stroke="#b87400" stroke-width="5"/></g></svg>`;
   }
-  return { draw, has: k => !!(wearArt[k] || body[k] || bg[k]) };
+  return { draw, bg, defs, has: k => !!(wearArt[k] || body[k] || bg[k]) };
 })();
 if (typeof module !== 'undefined') module.exports = { PIG };

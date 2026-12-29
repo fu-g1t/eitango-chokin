@@ -40,8 +40,8 @@ async function connect(first) {
 addEventListener('visibilitychange', () => { if (document.hidden) push(); });
 addEventListener('online', push);
 
-// ---- ブタ ----
-const pig = (mood, wear = S.wear) => PIG.draw(mood, wear, pay);
+// ---- キャラクター ----
+const chara = (mood, wear = S.wear, part = '') => GIRL.draw(mood, wear, pay, part);
 
 // ---- 買いもの ----
 const rangeName = k => { const r = rangeOf(k); return `${r.from}〜${Math.min(r.to, W.length)}`; };
@@ -87,7 +87,7 @@ function draw() {
   const next = goods().filter(g => g.cost != null).sort((a, b) => a.cost - b.cost)[0], p = next ? Math.min(1, S.money / next.cost) : 1;
   const m = missIds().length, tabs = { test: 'テスト', shop: '強化', wear: 'おしゃれ', miss: `間違い${m ? ' ' + m : ''}`, log: '記録' };
   app.innerHTML = `<header><div class="hero"><div><h1>英単語ちょきん</h1><div class="yen ${yen(S.money).length > 9 ? 'long' : ''}">${yen(S.money)}<small>円</small></div>
-<div class="goal">${next ? (p >= 1 ? `「${esc(next.name)}」が買えます` : `「${esc(next.name)}」まで あと${yen(Math.ceil(next.cost - S.money))}円`) : '全部買いました'}<div class="bar"><i style="width:${p * 100}%"></i></div></div></div>${pig(p >= 1 ? 'glad' : 'calm')}</div></header>
+<div class="goal">${next ? (p >= 1 ? `「${esc(next.name)}」が買えます` : `「${esc(next.name)}」まで あと${yen(Math.ceil(next.cost - S.money))}円`) : '全部買いました'}<div class="bar"><i style="width:${p * 100}%"></i></div></div></div>${chara(p >= 1 ? 'glad' : 'calm')}</div></header>
 <nav><div>${Object.entries(tabs).map(([k, v]) => `<button data-a="tab" data-v="${k}" aria-current="${k === tab}">${v}</button>`).join('')}</div></nav>
 <div class="wrap">${{ test: vTest, shop: vShop, wear: vWear, miss: vMiss, log: vLog }[tab]()}</div>`;
   pay = false;
@@ -122,15 +122,15 @@ function vShop() {
 let trying = null;
 const man = n => n >= 1e5 && n < 1e8 ? n / 1e4 + '万' : yenShort(n); // 1000万
 function vWear() {
-  const all = Object.keys(RULE.wear), w = RULE.wear[trying], own = w && S.own.includes(trying), on = w && S.wear[w.slot] === trying;
+  const all = wearList, mine = all.filter(k => S.own.includes(k)).length, slots = RULE.slots, w = RULE.wear[trying], own = w && S.own.includes(trying), on = w && S.wear[w.slot] === trying;
   const look = w && !on ? { ...S.wear, [w.slot]: trying } : S.wear, hidden = all.filter(k => !wearSeen(S, k)), next = hidden[0];
   const btn = !w ? '' : own ? `<button class="hot big" data-a="puton" data-v="${trying}">${on ? 'はずす' : 'これにする'}</button>`
     : `<button class="hot big" data-a="wbuy" data-v="${trying}" ${w.cost <= S.money ? '' : 'disabled'}>${w.cost <= S.money ? man(w.cost) + '円で買う' : 'あと' + yen(Math.ceil(w.cost - S.money)) + '円'}</button>`;
-  return `<div class="closet"><section class="card try">${pig('glad', look)}<h2>${w ? w.name + (own ? '' : '（試着中）') : 'いまのブタ'}</h2><p class="mut">${w ? (own ? RULE.slots[w.slot] : `${man(w.cost)}円`) : 'えらぶと試着できます'}</p>${btn}</section>
-<div><section class="card"><div class="row"><h2>集めたおしゃれ</h2><b class="count">${S.own.length} / ${all.length}</b></div><div class="bar"><i style="width:${S.own.length / all.length * 100}%"></i></div>
+  return `<div class="closet"><section class="card try">${chara('glad', look)}<h2>${w ? w.name + (own ? '' : '（試着中）') : 'いまのすがた'}</h2><p class="mut">${w ? (own ? slots[w.slot] : `${man(w.cost)}円`) : 'えらぶと試着できます'}</p>${btn}</section>
+<div><section class="card"><div class="row"><h2>集めたおしゃれ</h2><b class="count">${mine} / ${all.length}</b></div><div class="bar"><i style="width:${mine / all.length * 100}%"></i></div>
 <p class="mut" style="margin-top:8px">身につけられるのは、部位ごとに1つです。${next ? `合計${man(RULE.wear[next].cost * RULE.wearShow)}円かせぐと、次の商品が並びます（いま${yen(S.total)}円）。` : ''}</p></section>
-${Object.entries(RULE.slots).map(([sl, name]) => { const ks = all.filter(k => RULE.wear[k].slot === sl && wearSeen(S, k)); return ks.length ? `<section class="card"><h2>${name}</h2><div class="tiles">${ks.map(k => { const x = RULE.wear[k], o = S.own.includes(k), u = S.wear[sl] === k;
-    return `<button class="tile ${o ? 'own' : ''}" data-a="try" data-v="${k}" aria-pressed="${trying === k}">${PIG.draw('calm', { [sl]: k })}<b>${x.name}</b><small>${u ? '着用中' : o ? '持っている' : man(x.cost) + '円'}</small></button>`; }).join('')}</div></section>` : ''; }).join('')}</div></div>`;
+${Object.entries(slots).map(([sl, name]) => { const ks = all.filter(k => RULE.wear[k].slot === sl && wearSeen(S, k)); return ks.length ? `<section class="card"><h2>${name}</h2><div class="tiles">${ks.map(k => { const x = RULE.wear[k], o = S.own.includes(k), u = S.wear[sl] === k;
+    return `<button class="tile ${o ? 'own' : ''}" data-a="try" data-v="${k}" aria-pressed="${trying === k}">${GIRL.draw('calm', { [sl]: k }, false, sl)}<b>${RULE.wear[k].name}</b><small>${u ? '着用中' : o ? '持っている' : man(x.cost) + '円'}</small></button>`; }).join('')}</div></section>` : ''; }).join('')}</div></div>`;
 }
 function vMiss() {
   const ids = missIds().sort((a, b) => a - b);
@@ -198,8 +198,8 @@ function finish() {
   last = { ...T, n, ok, perfect, bonus }; T = null; put(TKEY, null); save(); pay = true; drawResult();
 }
 function drawResult() {
-  const r = last, fresh = r.total0 == null ? [] : Object.keys(RULE.wear).filter(k => wearSeen(S, k) && !wearSeen(S, k, r.total0)), can = goods().some(g => g.cost != null && g.cost <= S.money);
-  app.innerHTML = `<div class="wrap" style="max-width:640px"><section class="card res">${pig(r.ok * 2 >= r.n ? 'glad' : 'sad')}<h2>${r.n}問中 ${r.ok}問正解</h2><div class="yen">+${yen(r.earn + r.bonus + (r.sets || []).reduce((a, x) => a + x.yen, 0))}<small>円</small></div>
+  const r = last, fresh = r.total0 == null ? [] : wearList.filter(k => wearSeen(S, k) && !wearSeen(S, k, r.total0)), can = goods().some(g => g.cost != null && g.cost <= S.money);
+  app.innerHTML = `<div class="wrap" style="max-width:640px"><section class="card res">${chara(r.ok * 2 >= r.n ? 'glad' : 'sad')}<h2>${r.n}問中 ${r.ok}問正解</h2><div class="yen">+${yen(r.earn + r.bonus + (r.sets || []).reduce((a, x) => a + x.yen, 0))}<small>円</small></div>
 ${(r.sets || []).map(x => `<p class="win">${x.name} を制覇！ デイリー制覇ボーナス ${yen(x.yen)}円</p>`).join('')}<p>${[r.perfect ? '全問正解！' : '', r.bonus ? `全問正解ボーナス ${yen(r.bonus)}円` : '', `最高 ${r.best}問連続`, r.solved ? `間違いを${r.solved}語解決` : ''].filter(Boolean).join('　')}</p>
 ${fresh.length ? `<p class="win">おしゃれに新商品：${fresh.map(k => RULE.wear[k].name).join('、')}</p>` : ''}<div class="list"><button class="hot big" data-a="again">同じテストをもう一度</button><button data-a="tab" data-v="shop">${can ? '強化を買う（買えるものがあります）' : '強化を見る'}</button><button data-a="tab" data-v="test">テストをえらぶ</button></div></section></div>`;
   pay = false; scrollTo(0, 0);
@@ -217,7 +217,7 @@ function drawTest() {
       return `<button class="${c}" data-a="ans" data-v="${esc(o)}" ${fb ? 'disabled' : ''}><i>${c === 'o' ? '○' : c === 'x' ? '×' : i + 1}</i><span>${esc(txt)}</span></button>`; }).join('')}</div>`;
     if (!fb) body += `<button class="skip" data-a="ans" data-v="">わからない</button>`;
   }
-  app.innerHTML = `<div class="wrap ${fb ? 'pt' : ''}" style="max-width:760px"><div class="top">${pig(fb ? fb.every(r => r.ok) ? 'glad' : 'sad' : 'calm')}<div style="flex:1"><div class="row"><b>${yen(S.money)}円</b><button class="sm" data-a="quit">中断</button></div><small>${F[T.fmt].name}${T.streak > 1 ? `　${T.streak}問連続正解` : ''}</small>
+  app.innerHTML = `<div class="wrap ${fb ? 'pt' : ''}" style="max-width:760px"><div class="top">${chara(fb ? fb.every(r => r.ok) ? 'glad' : 'sad' : 'calm', S.wear, 'bust')}<div style="flex:1"><div class="row"><b>${yen(S.money)}円</b><button class="sm" data-a="quit">中断</button></div><small>${F[T.fmt].name}${T.streak > 1 ? `　${T.streak}問連続正解` : ''}</small>
 <div class="dots" aria-label="${N}問中${at}問回答">${Array.from({ length: N }, (_, i) => `<i class="${i < at ? T.marks[i] ? 'o' : 'x' : i === at ? 'now' : ''}"></i>`).join('')}</div></div></div>${body}</div>${fb ? sheet(fb) : ''}`;
   pay = false;
   if (T.fmt === 'match') lines();

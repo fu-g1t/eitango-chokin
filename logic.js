@@ -41,9 +41,11 @@ const RULE = {
     f_fill:  { fmt: 'fill',  step: 0.25, cost: l => 3500 * Math.pow(2.1, l) },
   },
   luckyMul: 5,              // 金の問題の Lv.1 の倍率。1レベルごとに upRate ずつ増える。確率は step ずつ増え、prob レベルで止まる
-  slots: { hat: '頭', face: '顔', neck: '首', body: '体の色', bg: '背景' }, // おしゃれの部位。身につけられるのは各1つ
+  // おしゃれの部位。身につけられるのは各1つ
+  slots: { hat: '頭', hair: '髪型', hcol: '髪の色', face: '顔', neck: '首', body: '服', hold: '持ちもの', bg: '背景' },
   wearShow: 0.1,            // 今までの合計が値段のこの割合に届いたら、商品を並べる
-  wear: {                   // ブタのおしゃれ。報酬には影響しない。絵は pig.js
+  // おしゃれ。報酬には影響しない。絵は girl.js（背景の一部は pig.js）。ブタが主役だった版は project-files/game-pig/
+  wear: {
     ribbon: { name: '青いリボン', slot: 'hat', cost: 1e3 },
     scarf: { name: '緑のマフラー', slot: 'neck', cost: 3e3 },
     glasses: { name: '黒いめがね', slot: 'face', cost: 8e3 },
@@ -55,25 +57,44 @@ const RULE = {
     knit: { name: 'ニット帽', slot: 'hat', cost: 1e7 },
     farm: { name: '牧場', slot: 'bg', cost: 1e8 },
     bow: { name: 'ちょうネクタイ', slot: 'neck', cost: 5e8 },
-    white: { name: '白いブタ', slot: 'body', cost: 2e9 },
+    white: { name: '白いドレス', slot: 'body', cost: 2e9 },
     topper: { name: 'シルクハット', slot: 'hat', cost: 1e10 },
     sun: { name: 'サングラス', slot: 'face', cost: 3e10 },
     sea: { name: '海辺', slot: 'bg', cost: 1e11 },
     flower: { name: '花かんむり', slot: 'hat', cost: 1e12 },
     pearl: { name: '真珠のネックレス', slot: 'neck', cost: 3e12 },
-    spots: { name: 'ぶちのブタ', slot: 'body', cost: 1e13 },
+    spots: { name: '星空のドレス', slot: 'body', cost: 1e13 },
     night: { name: '夜空', slot: 'bg', cost: 2e13 },
     jewel: { name: '宝石の王冠', slot: 'hat', cost: 5e13 },
     castle: { name: 'お城', slot: 'bg', cost: 1e14 },
     mono: { name: '片めがね', slot: 'face', cost: 3e14 },
     medal: { name: '金メダル', slot: 'neck', cost: 1e15 },
-    silver: { name: '銀のブタ', slot: 'body', cost: 5e15 },
+    silver: { name: '銀のドレス', slot: 'body', cost: 5e15 },
     ribbonG: { name: '金のリボン', slot: 'hat', cost: 1e16 },
     star: { name: '星形めがね', slot: 'face', cost: 3e16 },
     vault: { name: '金庫', slot: 'bg', cost: 1e17 },
-    gold: { name: '黄金のブタ', slot: 'body', cost: 2e17 },
+    gold: { name: '黄金のドレス', slot: 'body', cost: 2e17 },
     space: { name: '宇宙', slot: 'bg', cost: 5e17 },
-    rainbow: { name: '虹色のブタ', slot: 'body', cost: 1e18 },
+    rainbow: { name: '虹色のドレス', slot: 'body', cost: 1e18 },
+    bob: { name: 'ボブ', slot: 'hair', cost: 5e3 },
+    twin: { name: 'ツインテール', slot: 'hair', cost: 5e5 },
+    up: { name: 'おだんご', slot: 'hair', cost: 5e7 },
+    black: { name: '黒髪', slot: 'hcol', cost: 1.5e4 },
+    blond: { name: '金髪', slot: 'hcol', cost: 2e6 },
+    pinkhair: { name: 'ピンクの髪', slot: 'hcol', cost: 2e8 },
+    silverhair: { name: '銀髪', slot: 'hcol', cost: 5e12 },
+    dress: { name: '夏のワンピース', slot: 'body', cost: 3e4 },
+    coat: { name: '冬のコート', slot: 'body', cost: 3e5 },
+    yukata: { name: '浴衣', slot: 'body', cost: 5e6 },
+    witch: { name: '魔法使いの服', slot: 'body', cost: 5e9 },
+    princess: { name: 'お姫様のドレス', slot: 'body', cost: 3e11 },
+    kanzashi: { name: '花かんざし', slot: 'hat', cost: 6e6 },
+    witchhat: { name: '魔女の帽子', slot: 'hat', cost: 6e9 },
+    balloon: { name: '風船', slot: 'hold', cost: 1e5 },
+    bouquet: { name: '花束', slot: 'hold', cost: 8e8 },
+    wand: { name: '魔法の杖', slot: 'hold', cost: 8e9 },
+    fire: { name: '花火', slot: 'bg', cost: 3e7 },
+    snow: { name: '雪の森', slot: 'bg', cost: 3e8 },
   },
   streakCap: 10,
   solveMul: 2,              // 間違いリストの単語を解決したときの倍率
@@ -147,6 +168,7 @@ const tierOf = (S, fmt) => { const d = today(S), ok = d.ok[fmt] || {}, seen = d.
 
 const blockOf = id => Math.ceil(id / RULE.rangeSize);
 const wearSeen = (S, k, total = S.total) => S.own.includes(k) || total >= RULE.wear[k].cost * RULE.wearShow;
+const wearList = Object.keys(RULE.wear).sort((a, b) => RULE.wear[a].cost - RULE.wear[b].cost); // 安い順
 const lapMul = S => 1 + RULE.lapStep * S.pp;
 const rangeOf = k => RULE.courses[k] || { from: (k - 1) * RULE.rangeSize + 1, to: k * RULE.rangeSize, mul: RULE.rangeMul(k) };
 const inRange = (k, id) => { const r = rangeOf(k); return id >= r.from && id <= r.to; };
@@ -259,4 +281,4 @@ function judge(words, w, text) {
   const o = words.find(x => x.en.toLowerCase() === t);
   return o && clash(o, w) ? 'other' : 'ng';
 }
-if (typeof module !== 'undefined') module.exports = { RULE, FORMATS, newState, upgrade, today, tierOf, reward, unitYen, upCost, prepare, clash, distractors, misspell, makeTest, judge, sim, blockOf, lapMul, rangeOf, inRange, setRate, upVal, wearSeen, luckyRate, luckyMul, yen, yenShort, pct, LIMIT };
+if (typeof module !== 'undefined') module.exports = { RULE, FORMATS, newState, upgrade, today, tierOf, reward, unitYen, upCost, prepare, clash, distractors, misspell, makeTest, judge, sim, blockOf, lapMul, rangeOf, inRange, setRate, upVal, wearSeen, wearList, luckyRate, luckyMul, yen, yenShort, pct, LIMIT };
