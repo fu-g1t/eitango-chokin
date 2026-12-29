@@ -106,7 +106,7 @@ const RULE = {
     bag: { name: 'ランドセル', slot: 'back', cost: 8e7 },
     up2: { name: 'ふたつおだんご', slot: 'hair', cost: 1.2e8 },
     minitwin: { name: 'ミニツイン', slot: 'hair', cost: 4e4 },
-    bigtwin: { name: 'ビッグテール', slot: 'hair', cost: 4e6 },
+    bigtwin: { name: 'ビッグテール', slot: 'hair', cost: 4e10 },
     lens: { name: '虫めがね', slot: 'hold', cost: 1.5e9 },
     sailor: { name: 'セーラー服', slot: 'body', cost: 2e10 },
     mint: { name: 'ミント色の髪', slot: 'hcol', cost: 8e10 },
