@@ -95,7 +95,7 @@ function draw() {
   const next = goods().filter(g => g.cost != null).sort((a, b) => a.cost - b.cost)[0], p = next ? Math.min(1, S.money / next.cost) : 1;
   const m = missIds().length, tabs = { test: 'テスト', shop: '強化', wear: 'おしゃれ', miss: `間違い${m ? ' ' + m : ''}`, log: '記録' };
   app.innerHTML = `<header><div class="hero"><div><h1>英単語++</h1><div class="yen ${yen(S.money).length > 9 ? 'long' : ''}">${yen(S.money)}<small>円</small></div>
-<div class="goal">${next ? (p >= 1 ? `「${esc(next.name)}」が買えます` : `「${esc(next.name)}」まで あと${yen(Math.ceil(next.cost - S.money))}円`) : '全部買いました'}<div class="bar"><i style="width:${p * 100}%"></i></div></div></div>${chara(p >= 1 && tab !== 'wear' ? 'glad' : 'calm')}</div></header>
+<div class="goal">${next ? (p >= 1 ? `「${esc(next.name)}」が買えます` : `「${esc(next.name)}」まで あと${yen(Math.ceil(next.cost - S.money))}円`) : '全部買いました'}<div class="bar"><i style="width:${p * 100}%"></i></div></div></div>${chara('calm')}</div></header>
 <nav><div>${Object.entries(tabs).map(([k, v]) => `<button data-a="tab" data-v="${k}" aria-current="${k === tab}">${v}</button>`).join('')}</div></nav>
 <div class="wrap">${{ test: vTest, shop: vShop, wear: vWear, miss: vMiss, log: vLog }[tab]()}</div>`;
   pay = false;
