@@ -79,6 +79,7 @@ const RULE = {
     bob: { name: 'ボブ', slot: 'hair', cost: 5e3 },
     twin: { name: 'ツインテール', slot: 'hair', cost: 5e5 },
     up: { name: 'おだんご', slot: 'hair', cost: 5e7 },
+    curl: { name: 'お姫様の巻き髪', slot: 'hair', cost: 3e15 },
     black: { name: '黒髪', slot: 'hcol', cost: 1.5e4 },
     blond: { name: '金髪', slot: 'hcol', cost: 2e6 },
     pinkhair: { name: 'ピンクの髪', slot: 'hcol', cost: 2e8 },
