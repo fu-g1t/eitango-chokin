@@ -49,9 +49,9 @@ const lastRange = () => Math.ceil(W.length / RULE.rangeSize);
 function goods() {
   const g = [];
   for (const k in RULE.up) { const u = RULE.up[k], l = S.lv[k]; if (u.fmt && !S.fmts.includes(u.fmt)) continue;
-    const val = n => k === 'lucky' ? (n <= u.prob ? pct(luckyRate(n)) : times(luckyMul(n)) + '倍') : pct((u.base || 0) + upVal(k, n));
-    const say = k === 'lucky' ? (l < u.prob ? `${val(l + 1)}の確率で報酬${RULE.luckyMul}倍の問題が出る` : `金の問題の報酬が${val(l + 1)}になる`) : (u.eff || (p => `このテストの報酬 +${p}`))(val(l + 1));
-    const now = l || u.base ? (k === 'lucky' && l === u.prob ? RULE.luckyMul + '倍' : val(l)) : '';
+    const val = n => k === 'lucky' ? (l < u.prob ? `${pct(luckyRate(n))}、` : '') + times(luckyMul(n)) + '倍' : pct((u.base || 0) + upVal(k, n));
+    const say = k === 'lucky' ? (l < u.prob ? `${pct(luckyRate(l + 1))}の確率で報酬${times(luckyMul(l + 1))}倍` : `金の問題の報酬が${val(l + 1)}になる`) : (u.eff || (p => `このテストの報酬 +${p}`))(val(l + 1));
+    const now = l || u.base ? val(l) : '';
     g.push({ k: 'up:' + k, grp: u.fmt ? '得意なテストを伸ばす' : '報酬アップ', name: `${u.fmt ? F[u.fmt].name : u.name} Lv.${l + 1}`, note: say + (now ? `（いま${now}）` : ''), cost: upCost(k, l) }); }
   const nf = FORMATS.find(f => !S.fmts.includes(f));
   if (nf) g.push({ k: 'fmt:' + nf, grp: '新しいテスト', name: 'テスト「' + F[nf].name + '」', note: `${F[nf].note}（報酬 ${F[nf].mul}倍）`, cost: F[nf].cost });

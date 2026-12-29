@@ -30,7 +30,7 @@ const RULE = {
     perfect: { name: '全問正解ボーナス', step: 0.2, cost: l => 300 * Math.pow(1.9, l),  eff: p => `10問全部正解で +${p}` },
     first:   { name: '今日の初正解',     step: 0.1, cost: l => 300 * Math.pow(2, l), eff: p => `その日初正解の単語は+${p}` },
     last:    { name: 'ラスト1問',        step: 0.5, cost: l => 250 * Math.pow(1.9, l),  eff: p => `10問目の報酬 +${p}` },
-    lucky:   { name: '金の問題',         step: 0.03, cost: l => 1000 * Math.pow(3, l),  prob: 5  },
+    lucky:   { name: '金の問題',         step: 0.01, cost: l => 1000 * Math.pow(3, l),  prob: 10 },
     set:     { name: 'デイリー制覇ボーナス', base: 0.5, step: 0.15, cost: l => 500 * Math.pow(1.9, l),  eff: p => `100語制覇すると稼いだ額の${p}をもらえる` },
     f_ej:    { fmt: 'ej',    step: 0.25, cost: l => 200 * Math.pow(2.1, l) },
     f_je:    { fmt: 'je',    step: 0.25, cost: l => 400 * Math.pow(2.1, l) },
@@ -40,7 +40,7 @@ const RULE = {
     f_type:  { fmt: 'type',  step: 0.25, cost: l => 2500 * Math.pow(2.1, l) },
     f_fill:  { fmt: 'fill',  step: 0.25, cost: l => 3500 * Math.pow(2.1, l) },
   },
-  luckyMul: 5,              // 金の問題の倍率。確率は prob レベルで止まり、その先は倍率が upRate ずつ増える
+  luckyMul: 5,              // 金の問題の Lv.1 の倍率。1レベルごとに upRate ずつ増える。確率は step ずつ増え、prob レベルで止まる
   slots: { hat: '頭', face: '顔', neck: '首', body: '体の色', bg: '背景' }, // おしゃれの部位。身につけられるのは各1つ
   wearShow: 0.01,           // 今までの合計が値段のこの割合に届いたら、商品を並べる
   wear: {                   // ブタのおしゃれ。報酬には影響しない。絵は pig.js
@@ -93,7 +93,7 @@ function upVal(k, l) {
   return t[l];
 }
 const luckyRate = l => RULE.up.lucky.step * Math.min(l, RULE.up.lucky.prob);
-const luckyMul = l => RULE.luckyMul * Math.pow(1 + RULE.upRate, Math.max(0, l - RULE.up.lucky.prob));
+const luckyMul = l => RULE.luckyMul * Math.pow(1 + RULE.upRate, Math.max(0, l - 1));
 
 // 大きな数の表示。1億からは「4633億5020万」のように上の2つの位だけ見せる
 const UNITS = ['', '万', '億', '兆', '京', '垓', '秭', '穣', '溝', '澗', '正', '載', '極', '恒河沙', '阿僧祇', '那由他', '不可思議', '無量大数'];
