@@ -1,5 +1,5 @@
 // 電波がなくても開けるように、最後に読み込んだファイルを取っておく
-const NAME = 'eitango-v4', FILES = ['./', 'index.html', 'logic.js', 'pig.js', 'app.js', 'lock.js', 'words.enc', 'manifest.webmanifest', 'icons/icon-180.png'];
+const NAME = 'eitango-v5', FILES = ['./', 'index.html', 'logic.js', 'pig.js', 'app.js', 'lock.js', 'words.enc', 'manifest.webmanifest', 'icons/icon-180.png'];
 self.addEventListener('install', e => e.waitUntil(caches.open(NAME).then(c => c.addAll(FILES)).then(() => self.skipWaiting())));
 // 同じ場所に置いた別のアプリのキャッシュには触らない
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith('eitango-') && k !== NAME).map(k => caches.delete(k)))).then(() => self.clients.claim())));
