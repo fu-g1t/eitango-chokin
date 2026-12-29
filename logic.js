@@ -105,6 +105,8 @@ const RULE = {
     mikan: { name: 'みかん色の髪', slot: 'hcol', cost: 2e7 },
     bag: { name: 'ランドセル', slot: 'back', cost: 8e7 },
     up2: { name: 'ふたつおだんご', slot: 'hair', cost: 1.2e8 },
+    minitwin: { name: 'ミニツイン', slot: 'hair', cost: 4e4 },
+    bigtwin: { name: 'ビッグテール', slot: 'hair', cost: 4e10 },
     lens: { name: '虫めがね', slot: 'hold', cost: 1.5e9 },
     sailor: { name: 'セーラー服', slot: 'body', cost: 2e10 },
     mint: { name: 'ミント色の髪', slot: 'hcol', cost: 8e10 },
@@ -164,7 +166,7 @@ const newState = () => ({ v: 3, rev: 0, money: 0, run: 0, total: 0, lv: Object.f
   rec: {},                // 形式ごとの記録 rec[形式][番号] = [正解数, 間違い数]
   day: { d: '' },         // 今日の記録
   own: [], wear: {},
-  sel: { fmt: 'ej', ch: 3, rg: 1, src: 'range' }, auto: true, fresh: true });
+  sel: { fmt: 'ej', ch: 3, rg: 1, src: 'range' }, auto: true, fresh: true, bgc: 'blue' });
 // 保存データを今の形にそろえる
 function upgrade(o) {
   const n = newState(), s = { ...n, ...o, lv: { ...n.lv, ...o.lv }, sel: { ...n.sel, ...o.sel } };
