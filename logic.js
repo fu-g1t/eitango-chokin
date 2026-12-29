@@ -197,7 +197,8 @@ function prepare(words) {
   }
   return words;
 }
-const clash = (a, b) => a.id === b.id || a.m.some(x => b.m.includes(x));
+// 訳が同じか、意味が重なる組（words.json の y）が同じなら、両方が正解になりうる
+const clash = (a, b) => a.id === b.id || a.m.some(x => b.m.includes(x)) || !!(a.y && b.y && a.y.some(x => b.y.includes(x)));
 function sim(a, b) { // つづりの近さ 0〜1
   const g = s => { const r = []; s = '^' + s + '$'; for (let i = 0; i < s.length - 1; i++) r.push(s.slice(i, i + 2)); return r; };
   const x = g(a), y = g(b), n = x.length + y.length; let h = 0;
