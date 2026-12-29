@@ -141,7 +141,7 @@ function vMiss() {
 function vLog() {
   const v = Object.values(S.rec).flatMap(r => Object.values(r)), okIn = f => Object.values(S.rec[f] || {}).filter(x => x[0]).length, ok = v.reduce((a, x) => a + x[0], 0), ng = v.reduce((a, x) => a + x[1], 0);
   const it = [['正答率', ok + ng ? Math.round(ok / (ok + ng) * 100) + '%' : 'まだなし'], ['受けたテスト', S.tests + '回'], ['全問正解', S.perfects + '回'], ['デイリー制覇', S.sets + '回'], ['かせいだ合計', yen(S.total) + '円']]; if (S.pp) it.push(['周回でもらった倍率', lapMul(S) + '倍']);
-  return `<div class="cols"><section class="card"><h2>これまでの記録</h2><div class="stats">${it.map(([a, b]) => `<div><small>${a}</small><b>${b}</b></div>`).join('')}</div></section>
+  return `<div class="cols"><section class="card"><h2>これまでの記録</h2><div class="stats">${it.map(([a, b]) => `<div${a === 'かせいだ合計' ? ' class="full"' : ''}><small>${a}</small><b>${b}</b></div>`).join('')}</div></section>
 <div><section class="card"><h2>正解したことがある単語</h2>${FORMATS.map(f => `<div class="today"><div class="row"><b>${F[f].name}</b><span>${okIn(f)} / ${W.length}語</span></div><div class="bar"><i style="width:${okIn(f) / W.length * 100}%"></i></div></div>`).join('')}</section>
 <section class="card"><h2>設定</h2>${sw('auto', S.auto, '正解したら自動で次へ')}<p id="cloud" class="mut" style="margin:12px 0">${cloudText()}</p><div class="row" style="margin-bottom:12px"><b>記録の引きつぎ</b><span style="display:flex;gap:8px"><button class="sm" style="white-space:nowrap" data-a="xout">書き出す</button><button class="sm" style="white-space:nowrap" data-a="xin">読み込む</button></span></div><button data-a="reset">最初からやり直す（全部消す）</button></section></div></div>`;
 }
