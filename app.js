@@ -41,7 +41,7 @@ addEventListener('visibilitychange', () => { if (document.hidden) push(); });
 addEventListener('online', push);
 
 // ---- キャラクター ----
-const chara = (mood, wear = S.wear, part = '') => GIRL.draw(mood, wear, pay, part);
+const chara = (mood, wear = S.wear, part = '') => CHARA.draw(mood, wear, pay, part);
 
 // ---- 買いもの ----
 const rangeName = k => { const r = rangeOf(k); return `${r.from}〜${Math.min(r.to, W.length)}`; };
@@ -97,7 +97,7 @@ function draw() {
   app.innerHTML = `<header><div class="hero"><div><h1>英単語++</h1><div class="yen ${yen(S.money).length > 9 ? 'long' : ''}">${yen(S.money)}<small>円</small></div>
 <div class="goal">${next ? (p >= 1 ? `「${esc(next.name)}」が買えます` : `「${esc(next.name)}」まで あと${yen(Math.ceil(next.cost - S.money))}円`) : '全部買いました'}<div class="bar"><i style="width:${p * 100}%"></i></div></div></div>${chara('calm')}</div></header>
 <nav><div>${Object.entries(tabs).map(([k, v]) => `<button data-a="tab" data-v="${k}" aria-current="${k === tab}">${v}</button>`).join('')}</div></nav>
-<div class="wrap">${{ test: vTest, shop: vShop, wear: vWear, miss: vMiss, log: vLog }[tab]()}</div>`;
+<div class="wrap">${S.back ? `<section class="card back"><h2>おしゃれを入れ替えました</h2><p>主役がペン先ロボになりました。前に買ったおしゃれの代金 <b>${yen(S.back)}円</b> は、全額お返ししてあります。</p><button data-a="backok">わかりました</button></section>` : ''}${{ test: vTest, shop: vShop, wear: vWear, miss: vMiss, log: vLog }[tab]()}</div>`;
   pay = false;
 }
 function vTest() {
@@ -138,7 +138,7 @@ function vWear() {
 <div><section class="card"><div class="row"><h2>集めたおしゃれ</h2><b class="count">${mine} / ${all.length}</b></div><div class="bar"><i style="width:${mine / all.length * 100}%"></i></div>
 <p class="mut" style="margin-top:8px">身につけられるのは、部位ごとに1つです。${next ? `合計${man(RULE.wear[next].cost * RULE.wearShow)}円かせぐと、次の商品が並びます（いま${yen(S.total)}円）。` : ''}</p></section>
 ${Object.entries(slots).map(([sl, name]) => { const ks = all.filter(k => RULE.wear[k].slot === sl && wearSeen(S, k)); return ks.length ? `<section class="card"><h2>${name}</h2><div class="tiles">${ks.map(k => { const x = RULE.wear[k], o = S.own.includes(k), u = S.wear[sl] === k;
-    return `<button class="tile ${o ? 'own' : ''}" data-a="try" data-v="${k}" aria-pressed="${trying === k}">${GIRL.draw('calm', { [sl]: k }, false, sl)}<b>${RULE.wear[k].name}</b><small>${u ? '着用中' : o ? '持っている' : man(x.cost) + '円'}</small></button>`; }).join('')}</div></section>` : ''; }).join('')}</div></div>`;
+    return `<button class="tile ${o ? 'own' : ''}" data-a="try" data-v="${k}" aria-pressed="${trying === k}">${CHARA.draw('calm', { [sl]: k }, false, sl)}<b>${RULE.wear[k].name}</b><small>${u ? '着用中' : o ? '持っている' : man(x.cost) + '円'}</small></button>`; }).join('')}</div></section>` : ''; }).join('')}</div></div>`;
 }
 function vMiss() {
   const ids = missIds().sort((a, b) => a - b);
@@ -307,6 +307,7 @@ try(v) { trying = trying === v ? null : v; draw(); $(`[data-a=try][data-v="${v}"
   wbuy(v) { const w = RULE.wear[v]; if (!w || S.own.includes(v) || w.cost > S.money || !wearSeen(S, v)) return;
     S.money -= w.cost; S.own.push(v); S.wear[w.slot] = v; save(); pay = true; draw(); toast(w.name + ' を買いました'); },
   puton(v) { const k = RULE.wear[v].slot; S.wear[k] = S.wear[k] === v ? null : v; save(); draw(); },
+  backok() { delete S.back; save(); draw(); },
   bgc(v) { S.bgc = v; save(); draw(); $(`[data-a=bgc][data-v=${v}]`)?.focus({ preventScroll: true }); },
   auto() { S.auto = !S.auto; save(); draw(); },
   quit() { clearTimeout(timer); ask('テストを中断しますか？', 'ここまでにかせいだお金と間違いリストは残ります。', '中断する', () => { T = null; put(TKEY, null); tab = 'test'; draw(); }); },
