@@ -21,17 +21,23 @@ const RULE = {
     c2: { from: 601,  to: 1100, mul: 3,   cost: 40000 },
     c3: { from: 1101, to: 1400, mul: 3.5, cost: 100000 },
   },
-  // 1レベルごとに「今の効果の upRate 割」か step（最低保証）の大きい方だけ増える。上限なし。cost: レベル l から次へ上げる値段
+  // 1レベルごとに「今の効果の rate 割」か step（最低保証）の大きい方だけ増える。上限なし。cost: レベル l から次へ上げる値段
+  // rate を書かない強化は upRate。rate: 0 は毎レベル step ずつの足し算（ボーナスへの偏りを防ぐ）
   // 小さくすると後半に失速し、大きくすると加速し続ける
-  upRate: 0.085,
+  upRate: 0.13,
+  bankWords: 100,           // 「単語の貯金」が数える単位（語）
   up: {
     base:    { name: '基本報酬',         step: 0.2, cost: l => 120 * Math.pow(1.5, l), eff: p => `1問の報酬 +${p}` },
-    streak:  { name: '連続正解ボーナス', step: 0.03, cost: l => 250 * Math.pow(2, l), eff: p => `続けて正解するたび +${p}` },
-    perfect: { name: '全問正解ボーナス', step: 0.2, cost: l => 300 * Math.pow(1.9, l),  eff: p => `10問全部正解で +${p}` },
+    streak:  { name: '連続正解ボーナス', step: 0.01, rate: 0, cost: l => 250 * Math.pow(2, l), eff: p => `続けて正解するたび +${p}` },
+    perfect: { name: '全問正解ボーナス', step: 0.02, rate: 0, cost: l => 300 * Math.pow(1.9, l),  eff: p => `10問全部正解で +${p}` },
     first:   { name: '今日の初正解',     step: 0.1, cost: l => 300 * Math.pow(2, l), eff: p => `その日初正解の単語は+${p}` },
-    last:    { name: 'ラスト1問',        step: 0.5, cost: l => 250 * Math.pow(1.9, l),  eff: p => `10問目の報酬 +${p}` },
+    last:    { name: 'ラスト1問',        step: 0.1, rate: 0, cost: l => 250 * Math.pow(1.9, l),  eff: p => `10問目の報酬 +${p}` },
     lucky:   { name: '金の問題',         step: 0.01, cost: l => 1000 * Math.pow(3, l),  prob: 10 },
-    set:     { name: 'デイリー制覇ボーナス', base: 0.5, step: 0.15, cost: l => 500 * Math.pow(1.9, l),  eff: p => `100語制覇すると稼いだ額の${p}をもらえる` },
+    set:     { name: 'デイリー制覇ボーナス', base: 0.1, step: 0.01, rate: 0, cost: l => 150 * Math.pow(1.9, l),  eff: p => `100語制覇すると稼いだ額の${p}をもらえる` },
+    bank:    { name: '単語の貯金', step: 0.01, rate: 0, cost: l => 3000 * Math.pow(1.7, l) },
+    r_1:     { sec: { from: 1, to: 600 },     step: 0.25, cost: l => 2000 * Math.pow(2.1, l) },
+    r_2:     { sec: { from: 601, to: 1100 },  step: 0.25, cost: l => 2000 * Math.pow(2.1, l) },
+    r_3:     { sec: { from: 1101, to: 1400 }, step: 0.25, cost: l => 2000 * Math.pow(2.1, l) },
     f_ej:    { fmt: 'ej',    step: 0.25, cost: l => 200 * Math.pow(2.1, l) },
     f_je:    { fmt: 'je',    step: 0.25, cost: l => 400 * Math.pow(2.1, l) },
     f_cloze: { fmt: 'cloze', step: 0.25, cost: l => 600 * Math.pow(2.1, l) },
@@ -40,7 +46,8 @@ const RULE = {
     f_type:  { fmt: 'type',  step: 0.25, cost: l => 2500 * Math.pow(2.1, l) },
     f_fill:  { fmt: 'fill',  step: 0.25, cost: l => 3500 * Math.pow(2.1, l) },
   },
-  luckyMul: 5,              // 金の問題の Lv.1 の倍率。1レベルごとに upRate ずつ増える。確率は step ずつ増え、prob レベルで止まる
+  luckyMul: 5,              // 金の問題の Lv.1 の倍率。1レベルごとに luckyUp ずつ増える。確率は step ずつ増え、prob レベルで止まる
+  luckyUp: 0.085,
   // おしゃれの部位。身につけられるのは各1つ
   slots: { nib: 'ペン先', ink: '書いた線', face: '顔', body: '体', hat: '頭', neck: '首', hold: '持ちもの', back: '背中', bg: '背景' },
   wearShow: 0.1,            // 今までの合計が値段のこの割合に届いたら、商品を並べる
@@ -137,12 +144,12 @@ const roundCost = c => { if (c < 1000) return Math.round(c / 10) * 10; if (c < 1
 // 強化の効果（0.2 = +20%）
 const effTab = {};
 function upVal(k, l) {
-  const t = effTab[k] || (effTab[k] = [0]), st = RULE.up[k].step;
-  while (t.length <= l) { const v = t[t.length - 1]; t.push(v + Math.max(st, v * RULE.upRate)); }
+  const t = effTab[k] || (effTab[k] = [0]), { step, rate = RULE.upRate } = RULE.up[k];
+  while (t.length <= l) { const v = t[t.length - 1]; t.push(v + Math.max(step, v * rate)); }
   return t[l];
 }
 const luckyRate = l => RULE.up.lucky.step * Math.min(l, RULE.up.lucky.prob);
-const luckyMul = l => RULE.luckyMul * Math.pow(1 + RULE.upRate, Math.max(0, l - 1));
+const luckyMul = l => RULE.luckyMul * Math.pow(1 + RULE.luckyUp, Math.max(0, l - 1));
 
 // 大きな数の表示。1億からは「4633億5020万」のように上の2つの位だけ見せる
 const UNITS = ['', '万', '億', '兆', '京', '垓', '秭', '穣', '溝', '澗', '正', '載', '極', '恒河沙', '阿僧祇', '那由他', '不可思議', '無量大数'];
@@ -206,8 +213,15 @@ const lapMul = S => 1 + RULE.lapStep * S.pp;
 const rangeOf = k => RULE.courses[k] || { from: (k - 1) * RULE.rangeSize + 1, to: k * RULE.rangeSize, mul: RULE.rangeMul(k) };
 const inRange = (k, id) => { const r = rangeOf(k); return id >= r.from && id <= r.to; };
 const setRate = S => RULE.up.set.base + upVal('set', S.lv.set);
+// 正解したことがある単語の数（全形式の合計）と、それによる「単語の貯金」の効果
+const wordsOk = S => Object.values(S.rec).reduce((a, r) => { for (const id in r) if (r[id][0]) a++; return a; }, 0);
+const bankRate = (S, l = S.lv.bank) => upVal('bank', l) * wordsOk(S) / RULE.bankWords;
+const secOf = range => Object.keys(RULE.up).find(k => { const c = RULE.up[k].sec, f = rangeOf(range).from; return c && f >= c.from && f <= c.to; });
+// 店に並ぶ強化か。形式や範囲を伸ばすものは、解放してから並ぶ
+const upOpen = (S, k) => { const u = RULE.up[k]; return u.fmt ? S.fmts.includes(u.fmt) : u.sec ? S.rg * RULE.rangeSize >= u.sec.from : true; };
 const unitYen = (S, fmt, ch, range) => RULE.baseYen * RULE.formats[fmt].mul * (RULE.formats[fmt].choice ? RULE.choices[ch].mul : 1)
-  * rangeOf(range).mul * (1 + upVal('base', S.lv.base)) * (1 + upVal('f_' + fmt, S.lv['f_' + fmt])) * lapMul(S);
+  * rangeOf(range).mul * (1 + upVal('base', S.lv.base)) * (1 + upVal('f_' + fmt, S.lv['f_' + fmt]))
+  * (1 + upVal(secOf(range), S.lv[secOf(range)])) * (1 + bankRate(S)) * lapMul(S);
 // streak: この正解を含めた連続正解数
 // at: solved 解決、first 今日の初正解、last 10問目、lucky 金の問題、range 出題した範囲（なければその単語の100語）
 function reward(S, fmt, ch, id, streak, at = {}) {
@@ -315,4 +329,4 @@ function judge(words, w, text) {
   const o = words.find(x => x.en.toLowerCase() === t);
   return o && clash(o, w) ? 'other' : 'ng';
 }
-if (typeof module !== 'undefined') module.exports = { RULE, FORMATS, newState, upgrade, today, tierOf, reward, unitYen, upCost, prepare, clash, distractors, misspell, makeTest, judge, sim, blockOf, lapMul, rangeOf, inRange, setRate, upVal, wearSeen, wearList, luckyRate, luckyMul, yen, yenShort, pct, LIMIT };
+if (typeof module !== 'undefined') module.exports = { RULE, FORMATS, newState, upgrade, today, tierOf, reward, unitYen, upCost, prepare, clash, distractors, misspell, makeTest, judge, sim, blockOf, lapMul, rangeOf, inRange, setRate, upVal, wordsOk, bankRate, secOf, upOpen, wearSeen, wearList, luckyRate, luckyMul, yen, yenShort, pct, LIMIT };

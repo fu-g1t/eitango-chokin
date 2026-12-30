@@ -48,11 +48,11 @@ const rangeName = k => { const r = rangeOf(k); return `${r.from}〜${Math.min(r.
 const lastRange = () => Math.ceil(W.length / RULE.rangeSize);
 function goods() {
   const g = [];
-  for (const k in RULE.up) { const u = RULE.up[k], l = S.lv[k]; if (u.fmt && !S.fmts.includes(u.fmt)) continue;
+  for (const k in RULE.up) { const u = RULE.up[k], l = S.lv[k]; if (!upOpen(S, k)) continue;
     const val = n => k === 'lucky' ? (l < u.prob ? `${pct(luckyRate(n))}、` : '') + times(luckyMul(n)) + '倍' : pct((u.base || 0) + upVal(k, n));
-    const say = k === 'lucky' ? (l < u.prob ? `${pct(luckyRate(l + 1))}の確率で報酬${times(luckyMul(l + 1))}倍` : `金の問題の報酬が${val(l + 1)}になる`) : (u.eff || (p => `このテストの報酬 +${p}`))(val(l + 1));
-    const now = l || u.base ? val(l) : '';
-    g.push({ k: 'up:' + k, grp: u.fmt ? '得意なテストを伸ばす' : '報酬アップ', name: `${u.fmt ? F[u.fmt].name : u.name} Lv.${l + 1}`, note: say + (now ? `（いま${now}）` : ''), cost: upCost(k, l) }); }
+    const say = k === 'lucky' ? (l < u.prob ? `${pct(luckyRate(l + 1))}の確率で報酬${times(luckyMul(l + 1))}倍` : `金の問題の報酬が${val(l + 1)}になる`) : k === 'bank' ? `正解した${RULE.bankWords}語ごとに全報酬 +${val(l + 1)}` : (u.eff || (p => `${u.sec ? 'この範囲' : 'このテスト'}の報酬 +${p}`))(val(l + 1));
+    const now = k === 'bank' ? l ? '+' + pct(bankRate(S)) : '' : l || u.base ? val(l) : '';
+    g.push({ k: 'up:' + k, grp: u.fmt ? '得意なテストを伸ばす' : u.sec ? '得意な範囲を伸ばす' : '報酬アップ', name: `${u.fmt ? F[u.fmt].name : u.sec ? `単語 ${u.sec.from}〜${u.sec.to}` : u.name} Lv.${l + 1}`, note: say + (now ? `（いま${now}）` : ''), cost: upCost(k, l) }); }
   const nf = FORMATS.find(f => !S.fmts.includes(f));
   if (nf) g.push({ k: 'fmt:' + nf, grp: '新しいテスト', name: 'テスト「' + F[nf].name + '」', note: `${F[nf].note}（報酬 ${F[nf].mul}倍）`, cost: F[nf].cost });
   if (S.ch < 5) g.push({ k: 'ch', grp: '新しいテスト', name: `${S.ch + 1}択`, note: `選択肢を増やして報酬 ${RULE.choices[S.ch + 1].mul}倍`, cost: RULE.choices[S.ch + 1].cost });
@@ -71,9 +71,9 @@ function buy(k) {
   if (a === 'rg') { S.sel.rg = ++S.rg; S.sel.src = 'range'; }
   save(); draw(); toast(g.name + ' を買いました');
 }
-// 強化（報酬アップと得意なテスト）を、買えなくなるまで安い順に買ったときの内容
+// 強化（報酬アップ、得意なテスト、得意な範囲）を、買えなくなるまで安い順に買ったときの内容
 function bulk() {
-  const lv = { ...S.lv }, ks = Object.keys(RULE.up).filter(k => !RULE.up[k].fmt || S.fmts.includes(RULE.up[k].fmt)), cost = {};
+  const lv = { ...S.lv }, ks = Object.keys(RULE.up).filter(k => upOpen(S, k)), cost = {};
   for (const k of ks) cost[k] = upCost(k, lv[k]);
   let money = S.money, n = 0;
   for (;;) { const k = ks.reduce((a, b) => cost[b] < cost[a] ? b : a); if (cost[k] > money) break; money -= cost[k]; cost[k] = upCost(k, ++lv[k]); n++; }
@@ -123,8 +123,9 @@ function vShop() {
   const g = goods(), b = bulk();
   const li = grp => g.filter(x => x.grp === grp).map(x => { const can = x.cost != null && x.cost <= S.money;
     return `<button class="pick good ${can ? 'can' : ''}" data-a="buy" data-v="${x.k}" ${can ? '' : 'disabled'}><span>${esc(x.name)}</span><small>${esc(short(x.note))}</small><span class="price">${yenShort(x.lock || x.cost)}円</span></button>`; }).join('') || '<p class="mut">全部解放しました。</p>';
-  return `<div class="cols"><section class="card"><h2>報酬アップ</h2><div class="list">${li('報酬アップ')}</div><button class="hot big" style="margin-top:14px" data-a="bulk" ${b.n ? '' : 'disabled'}>安い順にすべて購入${b.n ? `（${b.n}個）` : ''}</button><p class="mut" style="margin-top:8px">「得意なテストを伸ばす」も対象です。</p></section><div><section class="card"><h2>新しいテスト</h2><div class="list">${li('新しいテスト')}</div></section>
-<section class="card"><h2>得意なテストを伸ばす</h2><div class="list">${li('得意なテストを伸ばす')}</div></section></div></div>`;
+  return `<div class="cols"><section class="card"><h2>報酬アップ</h2><div class="list">${li('報酬アップ')}</div><button class="hot big" style="margin-top:14px" data-a="bulk" ${b.n ? '' : 'disabled'}>安い順にすべて購入${b.n ? `（${b.n}個）` : ''}</button><p class="mut" style="margin-top:8px">「得意なテスト」と「得意な範囲」も対象です。</p></section><div><section class="card"><h2>新しいテスト</h2><div class="list">${li('新しいテスト')}</div></section>
+<section class="card"><h2>得意なテストを伸ばす</h2><div class="list">${li('得意なテストを伸ばす')}</div></section>
+<section class="card"><h2>得意な範囲を伸ばす</h2><div class="list">${li('得意な範囲を伸ばす')}</div></section></div></div>`;
 }
 // おしゃれ: えらぶと試着、ボタンで買う・着る
 let trying = null;
@@ -150,7 +151,7 @@ function vLog() {
   const v = Object.values(S.rec).flatMap(r => Object.values(r)), okIn = f => Object.values(S.rec[f] || {}).filter(x => x[0]).length, ok = v.reduce((a, x) => a + x[0], 0), ng = v.reduce((a, x) => a + x[1], 0);
   const it = [['正答率', ok + ng ? Math.round(ok / (ok + ng) * 100) + '%' : 'まだなし'], ['受けたテスト', S.tests + '回'], ['全問正解', S.perfects + '回'], ['デイリー制覇', S.sets + '回'], ['かせいだ合計', yen(S.total) + '円']]; if (S.pp) it.push(['周回でもらった倍率', lapMul(S) + '倍']);
   return `<div class="cols"><section class="card"><h2>これまでの記録</h2><div class="stats">${it.map(([a, b]) => `<div${a === 'かせいだ合計' ? ' class="full"' : ''}><small>${a}</small><b>${b}</b></div>`).join('')}</div></section>
-<div><section class="card"><h2>正解したことがある単語</h2>${FORMATS.map(f => `<div class="today"><div class="row"><b>${F[f].name}</b><span>${okIn(f)} / ${W.length}語</span></div><div class="bar"><i style="width:${okIn(f) / W.length * 100}%"></i></div></div>`).join('')}</section>
+<div><section class="card"><h2>正解したことがある単語</h2><p class="mut">全部のテストを合わせて ${wordsOk(S).toLocaleString('ja-JP')}語</p>${FORMATS.map(f => `<div class="today"><div class="row"><b>${F[f].name}</b><span>${okIn(f)} / ${W.length}語</span></div><div class="bar"><i style="width:${okIn(f) / W.length * 100}%"></i></div></div>`).join('')}</section>
 <section class="card"><h2>設定</h2>${sw('auto', S.auto, '正解したら自動で次へ')}<p id="cloud" class="mut" style="margin:12px 0">${cloudText()}</p><div class="row" style="margin-bottom:12px"><b>記録の引きつぎ</b><span style="display:flex;gap:8px"><button class="sm" style="white-space:nowrap" data-a="xout">書き出す</button><button class="sm" style="white-space:nowrap" data-a="xin">読み込む</button></span></div><button data-a="reset">最初からやり直す（全部消す）</button></section>
 <section class="card"><h2>背景色</h2><div class="chips">${Object.entries(BGC).map(([k, n]) => `<button class="bgc" data-a="bgc" data-v="${k}" aria-pressed="${document.documentElement.dataset.bgc === k}"><i data-bgc="${k}"></i>${n}</button>`).join('')}</div></section></div></div>`;
 }
