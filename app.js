@@ -97,7 +97,7 @@ function draw() {
   app.innerHTML = `<header><div class="hero"><div><h1>英単語++</h1><div class="yen ${yen(S.money).length > 9 ? 'long' : ''}">${yen(S.money)}<small>円</small></div>
 <div class="goal">${next ? (p >= 1 ? `「${esc(next.name)}」が買えます` : `「${esc(next.name)}」まで あと${yen(Math.ceil(next.cost - S.money))}円`) : '全部買いました'}<div class="bar"><i style="width:${p * 100}%"></i></div></div></div>${chara('calm')}</div></header>
 <nav><div>${Object.entries(tabs).map(([k, v]) => `<button data-a="tab" data-v="${k}" aria-current="${k === tab}">${v}</button>`).join('')}</div></nav>
-<div class="wrap">${S.back ? `<section class="card back"><h2>おしゃれを入れ替えました</h2><p>主役がペン先ロボになりました。前に買ったおしゃれの代金 <b>${yen(S.back)}円</b> は、全額お返ししてあります。</p><button data-a="backok">わかりました</button></section>` : ''}${{ test: vTest, shop: vShop, wear: vWear, miss: vMiss, log: vLog }[tab]()}</div>`;
+<div class="wrap">${S.backUp ? `<section class="card back"><h2>強化を返金しました</h2><p>強化が少しずつ並ぶ形に変わりました。強化をLv.0に戻し、代金 <b>${yen(S.backUp)}円</b> を全額お返ししてあります。</p><button data-a="backup">わかりました</button></section>` : ''}${S.back ? `<section class="card back"><h2>おしゃれを入れ替えました</h2><p>主役がペン先ロボになりました。前に買ったおしゃれの代金 <b>${yen(S.back)}円</b> は、全額お返ししてあります。</p><button data-a="backok">わかりました</button></section>` : ''}${{ test: vTest, shop: vShop, wear: vWear, miss: vMiss, log: vLog }[tab]()}</div>`;
   pay = false;
 }
 function vTest() {
@@ -120,10 +120,10 @@ const sw = (a, on, t) => `<button class="sw" role="switch" aria-checked="${on}" 
 // スマホの幅では1行に収まる言い方にする
 const short = t => innerWidth <= 480 ? t.replace('すると稼いだ', 'で稼いだ').replace('をもらえる', '獲得') : t;
 function vShop() {
-  const g = goods(), b = bulk();
+  const g = goods(), b = bulk(), later = Object.keys(RULE.up).filter(k => !upOpen(S, k) && RULE.up[k].show).map(k => RULE.up[k].show);
   const li = grp => g.filter(x => x.grp === grp).map(x => { const can = x.cost != null && x.cost <= S.money;
     return `<button class="pick good ${can ? 'can' : ''}" data-a="buy" data-v="${x.k}" ${can ? '' : 'disabled'}><span>${esc(x.name)}</span><small>${esc(short(x.note))}</small><span class="price">${yenShort(x.lock || x.cost)}円</span></button>`; }).join('') || '<p class="mut">全部解放しました。</p>';
-  return `<div class="cols"><section class="card"><h2>報酬アップ</h2><div class="list">${li('報酬アップ')}</div><button class="hot big" style="margin-top:14px" data-a="bulk" ${b.n ? '' : 'disabled'}>安い順にすべて購入${b.n ? `（${b.n}個）` : ''}</button><p class="mut" style="margin-top:8px">「得意なテスト」と「得意な範囲」も対象です。</p></section><div><section class="card"><h2>新しいテスト</h2><div class="list">${li('新しいテスト')}</div></section>
+  return `<div class="cols"><section class="card"><h2>報酬アップ</h2><div class="list">${li('報酬アップ')}</div><button class="hot big" style="margin-top:14px" data-a="bulk" ${b.n ? '' : 'disabled'}>安い順にすべて購入${b.n ? `（${b.n}個）` : ''}</button><p class="mut" style="margin-top:8px">「得意なテスト」と「得意な範囲」も対象です。</p>${later.length ? `<p class="mut">合計${yenShort(Math.min(...later))}円かせぐと、次の強化が並びます。</p>` : ''}</section><div><section class="card"><h2>新しいテスト</h2><div class="list">${li('新しいテスト')}</div></section>
 <section class="card"><h2>得意なテストを伸ばす</h2><div class="list">${li('得意なテストを伸ばす')}</div></section>
 <section class="card"><h2>得意な範囲を伸ばす</h2><div class="list">${li('得意な範囲を伸ばす')}</div></section></div></div>`;
 }
@@ -210,10 +210,10 @@ function finish() {
   last = { ...T, n, ok, perfect, bonus }; T = null; put(TKEY, null); save(); pay = true; drawResult();
 }
 function drawResult() {
-  const r = last, fresh = r.total0 == null ? [] : wearList.filter(k => wearSeen(S, k) && !wearSeen(S, k, r.total0)), can = goods().some(g => g.cost != null && g.cost <= S.money);
+  const r = last, fresh = r.total0 == null ? [] : wearList.filter(k => wearSeen(S, k) && !wearSeen(S, k, r.total0)), ups = r.total0 == null ? [] : Object.keys(RULE.up).filter(k => RULE.up[k].show && upOpen(S, k) && !upOpen(S, k, r.total0)), can = goods().some(g => g.cost != null && g.cost <= S.money);
   app.innerHTML = `<div class="wrap" style="max-width:640px"><section class="card res">${chara(r.perfect ? 'joy' : r.ok * 2 >= r.n ? 'glad' : 'sad')}<h2>${r.n}問中 ${r.ok}問正解</h2><div class="yen">+${yen(r.earn + r.bonus + (r.sets || []).reduce((a, x) => a + x.yen, 0))}<small>円</small></div>
 ${(r.sets || []).map(x => `<p class="win">${x.name} を制覇！ デイリー制覇ボーナス ${yen(x.yen)}円</p>`).join('')}<p>${[r.perfect ? '全問正解！' : '', r.bonus ? `全問正解ボーナス ${yen(r.bonus)}円` : '', `最高 ${r.best}問連続`, r.solved ? `間違いを${r.solved}語解決` : ''].filter(Boolean).join('　')}</p>
-${fresh.length ? `<p class="win">おしゃれに新商品：${fresh.map(k => RULE.wear[k].name).join('、')}</p>` : ''}<div class="list"><button class="hot big" data-a="again">同じテストをもう一度</button><button data-a="tab" data-v="shop">${can ? '強化を買う（買えるものがあります）' : '強化を見る'}</button><button data-a="tab" data-v="test">テストをえらぶ</button></div></section></div>`;
+${ups.length ? `<p class="win">新しい強化：${ups.map(k => RULE.up[k].name).join('、')}</p>` : ''}${fresh.length ? `<p class="win">おしゃれに新商品：${fresh.map(k => RULE.wear[k].name).join('、')}</p>` : ''}<div class="list"><button class="hot big" data-a="again">同じテストをもう一度</button><button data-a="tab" data-v="shop">${can ? '強化を買う（買えるものがあります）' : '強化を見る'}</button><button data-a="tab" data-v="test">テストをえらぶ</button></div></section></div>`;
   pay = false; scrollTo(0, 0);
 }
 function drawTest() {
@@ -308,6 +308,7 @@ try(v) { trying = trying === v ? null : v; draw(); $(`[data-a=try][data-v="${v}"
   wbuy(v) { const w = RULE.wear[v]; if (!w || S.own.includes(v) || w.cost > S.money || !wearSeen(S, v)) return;
     S.money -= w.cost; S.own.push(v); S.wear[w.slot] = v; save(); pay = true; draw(); toast(w.name + ' を買いました'); },
   puton(v) { const k = RULE.wear[v].slot; S.wear[k] = S.wear[k] === v ? null : v; save(); draw(); },
+  backup() { delete S.backUp; save(); draw(); },
   backok() { delete S.back; save(); draw(); },
   bgc(v) { S.bgc = v; save(); draw(); $(`[data-a=bgc][data-v=${v}]`)?.focus({ preventScroll: true }); },
   auto() { S.auto = !S.auto; save(); draw(); },
