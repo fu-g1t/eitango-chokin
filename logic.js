@@ -22,20 +22,20 @@ const RULE = {
     c3: { from: 1101, to: 1400, mul: 3.5, cost: 100000 },
   },
   // 1レベルごとに「今の効果の rate 割」か step（最低保証）の大きい方だけ増える。上限なし。cost: レベル l から次へ上げる値段
-  // show: 稼いだ合計がこの額に届くと店に並ぶ（書かなければ最初から）
+  // show: 稼いだ合計がこの額に届くと店に並ぶ（書かなければ最初から）。店ではこの並び順のまま出る
   // rate を書かない強化は upRate。rate: 0 は毎レベル step ずつの足し算（ボーナスへの偏りを防ぐ）
   // 小さくすると後半に失速し、大きくすると加速し続ける
   upRate: 0.125,
   bankWords: 100,           // 「単語の貯金」が数える単位（語）
   up: {
     base:    { name: '基本報酬',         step: 0.2, cost: l => 120 * Math.pow(1.5, l), eff: p => `1問の報酬 +${p}` },
+    first:   { name: '今日の初正解', show: 3e3,     step: 0.1, cost: l => 300 * Math.pow(2, l), eff: p => `その日初正解の単語は+${p}` },
     streak:  { name: '連続正解ボーナス', show: 1e4, step: 0.01, rate: 0, cost: l => 250 * Math.pow(2, l), eff: p => `続けて正解するたび +${p}` },
     perfect: { name: '全問正解ボーナス', show: 3e4, step: 0.02, rate: 0, cost: l => 300 * Math.pow(1.9, l),  eff: p => `10問全部正解で +${p}` },
-    first:   { name: '今日の初正解', show: 3e3,     step: 0.1, cost: l => 300 * Math.pow(2, l), eff: p => `その日初正解の単語は+${p}` },
     last:    { name: 'ラスト1問', show: 1e5,        step: 0.1, rate: 0, cost: l => 250 * Math.pow(1.9, l),  eff: p => `10問目の報酬 +${p}` },
+    bank:    { name: '単語の貯金', show: 3e5, step: 0.01, rate: 0, cost: l => 3000 * Math.pow(1.7, l) },
     lucky:   { name: '金の問題', show: 1e6,         step: 0.01, cost: l => 1000 * Math.pow(3, l),  prob: 10 },
     set:     { name: 'デイリー制覇ボーナス', show: 3e6, base: 0.1, step: 0.01, rate: 0, cost: l => 150 * Math.pow(1.9, l),  eff: p => `100語制覇すると稼いだ額の${p}をもらえる` },
-    bank:    { name: '単語の貯金', show: 3e5, step: 0.01, rate: 0, cost: l => 3000 * Math.pow(1.7, l) },
     r_1:     { sec: { from: 1, to: 600 },     step: 0.25, cost: l => 2000 * Math.pow(2.1, l) },
     r_2:     { sec: { from: 601, to: 1100 },  step: 0.25, cost: l => 2000 * Math.pow(2.1, l) },
     r_3:     { sec: { from: 1101, to: 1400 }, step: 0.25, cost: l => 2000 * Math.pow(2.1, l) },
