@@ -22,19 +22,20 @@ const RULE = {
     c3: { from: 1101, to: 1400, mul: 3.5, cost: 100000 },
   },
   // 1レベルごとに「今の効果の rate 割」か step（最低保証）の大きい方だけ増える。上限なし。cost: レベル l から次へ上げる値段
+  // show: 稼いだ合計がこの額に届くと店に並ぶ（書かなければ最初から）
   // rate を書かない強化は upRate。rate: 0 は毎レベル step ずつの足し算（ボーナスへの偏りを防ぐ）
   // 小さくすると後半に失速し、大きくすると加速し続ける
-  upRate: 0.13,
+  upRate: 0.125,
   bankWords: 100,           // 「単語の貯金」が数える単位（語）
   up: {
     base:    { name: '基本報酬',         step: 0.2, cost: l => 120 * Math.pow(1.5, l), eff: p => `1問の報酬 +${p}` },
-    streak:  { name: '連続正解ボーナス', step: 0.01, rate: 0, cost: l => 250 * Math.pow(2, l), eff: p => `続けて正解するたび +${p}` },
-    perfect: { name: '全問正解ボーナス', step: 0.02, rate: 0, cost: l => 300 * Math.pow(1.9, l),  eff: p => `10問全部正解で +${p}` },
-    first:   { name: '今日の初正解',     step: 0.1, cost: l => 300 * Math.pow(2, l), eff: p => `その日初正解の単語は+${p}` },
-    last:    { name: 'ラスト1問',        step: 0.1, rate: 0, cost: l => 250 * Math.pow(1.9, l),  eff: p => `10問目の報酬 +${p}` },
-    lucky:   { name: '金の問題',         step: 0.01, cost: l => 1000 * Math.pow(3, l),  prob: 10 },
-    set:     { name: 'デイリー制覇ボーナス', base: 0.1, step: 0.01, rate: 0, cost: l => 150 * Math.pow(1.9, l),  eff: p => `100語制覇すると稼いだ額の${p}をもらえる` },
-    bank:    { name: '単語の貯金', step: 0.01, rate: 0, cost: l => 3000 * Math.pow(1.7, l) },
+    streak:  { name: '連続正解ボーナス', show: 1e4, step: 0.01, rate: 0, cost: l => 250 * Math.pow(2, l), eff: p => `続けて正解するたび +${p}` },
+    perfect: { name: '全問正解ボーナス', show: 3e4, step: 0.02, rate: 0, cost: l => 300 * Math.pow(1.9, l),  eff: p => `10問全部正解で +${p}` },
+    first:   { name: '今日の初正解', show: 3e3,     step: 0.1, cost: l => 300 * Math.pow(2, l), eff: p => `その日初正解の単語は+${p}` },
+    last:    { name: 'ラスト1問', show: 1e5,        step: 0.1, rate: 0, cost: l => 250 * Math.pow(1.9, l),  eff: p => `10問目の報酬 +${p}` },
+    lucky:   { name: '金の問題', show: 1e6,         step: 0.01, cost: l => 1000 * Math.pow(3, l),  prob: 10 },
+    set:     { name: 'デイリー制覇ボーナス', show: 3e6, base: 0.1, step: 0.01, rate: 0, cost: l => 150 * Math.pow(1.9, l),  eff: p => `100語制覇すると稼いだ額の${p}をもらえる` },
+    bank:    { name: '単語の貯金', show: 3e5, step: 0.01, rate: 0, cost: l => 3000 * Math.pow(1.7, l) },
     r_1:     { sec: { from: 1, to: 600 },     step: 0.25, cost: l => 2000 * Math.pow(2.1, l) },
     r_2:     { sec: { from: 601, to: 1100 },  step: 0.25, cost: l => 2000 * Math.pow(2.1, l) },
     r_3:     { sec: { from: 1101, to: 1400 }, step: 0.25, cost: l => 2000 * Math.pow(2.1, l) },
@@ -173,7 +174,7 @@ const times = v => v < 1000 ? String(Number(v.toPrecision(3))) : yenShort(Math.r
 const pct = v => v < 10 ? Math.round(v * 100) + '%' : (v < 1000 ? v.toFixed(1) : yenShort(Math.round(v))) + '倍';
 const upCost = (k, l) => roundCost(Math.min(LIMIT, RULE.up[k].cost(l)));
 
-const newState = () => ({ v: 4, rev: 0, money: 0, run: 0, total: 0, lv: Object.fromEntries(Object.keys(RULE.up).map(k => [k, 0])),
+const newState = () => ({ v: 5, rev: 0, money: 0, run: 0, total: 0, lv: Object.fromEntries(Object.keys(RULE.up).map(k => [k, 0])),
   fmts: ['ej'], ch: 3, rg: 1, co: [], pp: 0, laps: 0, miss: {}, fixed: {}, tests: 0, perfects: 0, sets: 0,
   rec: {},                // 形式ごとの記録 rec[形式][番号] = [正解数, 間違い数]
   day: { d: '' },         // 今日の記録
@@ -196,6 +197,12 @@ function upgrade(o) {
     s.money = Math.min(LIMIT, s.money + back); s.own = []; s.wear = {}; if (back) s.back = back; // back は画面でお知らせする額
     s.v = 4;
   }
+  if (s.v < 5) { // 強化が少しずつ並ぶ形に変えたので、強化を Lv.0 に戻して代金を全額返金
+    let back = 0;
+    for (const k in RULE.up) { for (let l = 0; l < s.lv[k]; l++) back += upCost(k, l); s.lv[k] = 0; }
+    s.money = Math.min(LIMIT, s.money + back); if (back) s.backUp = back; // 画面でお知らせする額
+    s.v = 5;
+  }
   s.ch = Math.max(3, s.ch); s.sel.ch = Math.max(3, s.sel.ch);
   return s;
 }
@@ -217,8 +224,8 @@ const setRate = S => RULE.up.set.base + upVal('set', S.lv.set);
 const wordsOk = S => Object.values(S.rec).reduce((a, r) => { for (const id in r) if (r[id][0]) a++; return a; }, 0);
 const bankRate = (S, l = S.lv.bank) => upVal('bank', l) * wordsOk(S) / RULE.bankWords;
 const secOf = range => Object.keys(RULE.up).find(k => { const c = RULE.up[k].sec, f = rangeOf(range).from; return c && f >= c.from && f <= c.to; });
-// 店に並ぶ強化か。形式や範囲を伸ばすものは、解放してから並ぶ
-const upOpen = (S, k) => { const u = RULE.up[k]; return u.fmt ? S.fmts.includes(u.fmt) : u.sec ? S.rg * RULE.rangeSize >= u.sec.from : true; };
+// 店に並ぶ強化か。形式や範囲を伸ばすものは、解放してから並ぶ。ほかは稼いだ合計で並び、買ってあれば並んだまま
+const upOpen = (S, k, total = S.total) => { const u = RULE.up[k]; return u.fmt ? S.fmts.includes(u.fmt) : u.sec ? S.rg * RULE.rangeSize >= u.sec.from : S.lv[k] > 0 || total >= (u.show || 0); };
 const unitYen = (S, fmt, ch, range) => RULE.baseYen * RULE.formats[fmt].mul * (RULE.formats[fmt].choice ? RULE.choices[ch].mul : 1)
   * rangeOf(range).mul * (1 + upVal('base', S.lv.base)) * (1 + upVal('f_' + fmt, S.lv['f_' + fmt]))
   * (1 + upVal(secOf(range), S.lv[secOf(range)])) * (1 + bankRate(S)) * lapMul(S);
