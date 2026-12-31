@@ -91,16 +91,37 @@ function paint() {
 }
 // 1行に収めるための文字数の見積もり（全角を1とする）。CSS の --u で文字の大きさを決める
 const wide = s => [...s].reduce((a, c) => a + (/[,.]/.test(c) ? .35 : /[ -~]/.test(c) ? .66 : 1), 0).toFixed(2);
+// 画面を作り直さず、変わった所だけを書きかえる。作り直すと iPhone でスクロール位置が少しずつずれる
+const bare = e => e.outerHTML.replace(/(id="|url\(#)c[bs]\d+/g, '$1'); // 描くたびに変わる番号を除く
+function patch(a, b) {
+  if (a.nodeName !== b.nodeName) return a.replaceWith(b);
+  if (a.nodeName === 'svg') { if (pay || bare(a) !== bare(b)) a.replaceWith(b); return; } // 絵は変わったときだけ丸ごと入れかえる
+  if (a.nodeType !== 1) { if (a.data !== b.data) a.data = b.data; return; }
+  if (a.isEqualNode(b)) return;
+  for (const { name } of [...a.attributes]) if (!b.hasAttribute(name)) a.removeAttribute(name);
+  for (const { name, value } of [...b.attributes]) if (a.getAttribute(name) !== value) a.setAttribute(name, value);
+  const x = [...a.childNodes], y = [...b.childNodes];
+  y.forEach((n, i) => x[i] ? patch(x[i], n) : a.append(n)); x.slice(y.length).forEach(n => n.remove());
+}
+let drawn = null; // いま出ているタブ
+function show(html) {
+  if (drawn !== tab || !app.querySelector('nav')) { app.style.minHeight = ''; app.innerHTML = html; drawn = tab; return; }
+  const y = scrollY, t = document.createElement('div'); t.innerHTML = html;
+  if (tab === 'test') app.style.minHeight = Math.ceil(y + innerHeight) + 'px'; // 下の内容が短くなっても、見ている位置を動かさない
+  const x = [...app.childNodes], n = [...t.childNodes];
+  n.forEach((c, i) => x[i] ? patch(x[i], c) : app.append(c)); x.slice(n.length).forEach(c => c.remove());
+  if (Math.abs(scrollY - y) >= 1) scrollTo(0, y);
+}
 function draw() {
   paint();
-  if (T) return drawTest();
+  if (T) { app.style.minHeight = ''; return drawTest(); }
   const next = goods().filter(g => g.cost != null).sort((a, b) => a.cost - b.cost)[0], p = next ? Math.min(1, S.money / next.cost) : 1;
   const m = missIds().length, tabs = { test: 'テスト', shop: '強化', wear: 'おしゃれ', miss: `間違い${m ? ' ' + m : ''}`, log: '記録' };
   const line = s => `<div class="fit" style="--u:${wide(s)}">${esc(s)}</div>`;
-  app.innerHTML = `<header><div class="hero"><div class="cash"><h1>英単語++</h1><div class="yen" style="--u:${wide(yen(S.money) + '..') /* 円は半分の大きさ */}">${yen(S.money)}<small>円</small></div>
+  show(`<header><div class="hero"><div class="cash"><h1>英単語++</h1><div class="yen" style="--u:${wide(yen(S.money) + '..') /* 円は半分の大きさ */}">${yen(S.money)}<small>円</small></div>
 <div class="goal">${next ? line(`「${next.name}」`) + line(p >= 1 ? 'が買えます' : `まで あと${yen(Math.ceil(next.cost - S.money))}円`) : line('全部買いました') + line('　')}<div class="bar"><i style="width:${p * 100}%"></i></div></div></div>${chara('calm')}</div></header>
 <nav><div>${Object.entries(tabs).map(([k, v]) => `<button data-a="tab" data-v="${k}" aria-current="${k === tab}">${v}</button>`).join('')}</div></nav>
-<div class="wrap">${S.backUp ? `<section class="card back"><h2>強化を返金しました</h2><p>強化が少しずつ並ぶ形に変わりました。強化をLv.0に戻し、代金 <b>${yen(S.backUp)}円</b> を全額お返ししてあります。</p><button data-a="backup">わかりました</button></section>` : ''}${S.back ? `<section class="card back"><h2>おしゃれを入れ替えました</h2><p>主役がペン先ロボになりました。前に買ったおしゃれの代金 <b>${yen(S.back)}円</b> は、全額お返ししてあります。</p><button data-a="backok">わかりました</button></section>` : ''}${{ test: vTest, shop: vShop, wear: vWear, miss: vMiss, log: vLog }[tab]()}</div>`;
+<div class="wrap">${S.backUp ? `<section class="card back"><h2>強化を返金しました</h2><p>強化が少しずつ並ぶ形に変わりました。強化をLv.0に戻し、代金 <b>${yen(S.backUp)}円</b> を全額お返ししてあります。</p><button data-a="backup">わかりました</button></section>` : ''}${S.back ? `<section class="card back"><h2>おしゃれを入れ替えました</h2><p>主役がペン先ロボになりました。前に買ったおしゃれの代金 <b>${yen(S.back)}円</b> は、全額お返ししてあります。</p><button data-a="backok">わかりました</button></section>` : ''}${{ test: vTest, shop: vShop, wear: vWear, miss: vMiss, log: vLog }[tab]()}</div>`);
   pay = false;
 }
 function vTest() {
