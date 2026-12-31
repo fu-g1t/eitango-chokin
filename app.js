@@ -89,13 +89,16 @@ function paint() {
   const r = document.documentElement; r.dataset.bgc = BGC[S.bgc] ? S.bgc : 'blue';
   document.querySelector('meta[name=theme-color]')?.setAttribute('content', getComputedStyle(r).getPropertyValue('--bg').trim());
 }
+// 1行に収めるための文字数の見積もり（全角を1とする）。CSS の --u で文字の大きさを決める
+const wide = s => [...s].reduce((a, c) => a + (/[,.]/.test(c) ? .35 : /[ -~]/.test(c) ? .66 : 1), 0).toFixed(2);
 function draw() {
   paint();
   if (T) return drawTest();
   const next = goods().filter(g => g.cost != null).sort((a, b) => a.cost - b.cost)[0], p = next ? Math.min(1, S.money / next.cost) : 1;
   const m = missIds().length, tabs = { test: 'テスト', shop: '強化', wear: 'おしゃれ', miss: `間違い${m ? ' ' + m : ''}`, log: '記録' };
-  app.innerHTML = `<header><div class="hero"><div><h1>英単語++</h1><div class="yen ${yen(S.money).length > 9 ? 'long' : ''}">${yen(S.money)}<small>円</small></div>
-<div class="goal">${next ? (p >= 1 ? `「${esc(next.name)}」が買えます` : `「${esc(next.name)}」まで あと${yen(Math.ceil(next.cost - S.money))}円`) : '全部買いました'}<div class="bar"><i style="width:${p * 100}%"></i></div></div></div>${chara('calm')}</div></header>
+  const line = s => `<div class="fit" style="--u:${wide(s)}">${esc(s)}</div>`;
+  app.innerHTML = `<header><div class="hero"><div class="cash"><h1>英単語++</h1><div class="yen" style="--u:${wide(yen(S.money) + '..') /* 円は半分の大きさ */}">${yen(S.money)}<small>円</small></div>
+<div class="goal">${next ? line(`「${next.name}」`) + line(p >= 1 ? 'が買えます' : `まで あと${yen(Math.ceil(next.cost - S.money))}円`) : line('全部買いました') + line('　')}<div class="bar"><i style="width:${p * 100}%"></i></div></div></div>${chara('calm')}</div></header>
 <nav><div>${Object.entries(tabs).map(([k, v]) => `<button data-a="tab" data-v="${k}" aria-current="${k === tab}">${v}</button>`).join('')}</div></nav>
 <div class="wrap">${S.backUp ? `<section class="card back"><h2>強化を返金しました</h2><p>強化が少しずつ並ぶ形に変わりました。強化をLv.0に戻し、代金 <b>${yen(S.backUp)}円</b> を全額お返ししてあります。</p><button data-a="backup">わかりました</button></section>` : ''}${S.back ? `<section class="card back"><h2>おしゃれを入れ替えました</h2><p>主役がペン先ロボになりました。前に買ったおしゃれの代金 <b>${yen(S.back)}円</b> は、全額お返ししてあります。</p><button data-a="backok">わかりました</button></section>` : ''}${{ test: vTest, shop: vShop, wear: vWear, miss: vMiss, log: vLog }[tab]()}</div>`;
   pay = false;
