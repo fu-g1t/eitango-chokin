@@ -107,7 +107,7 @@ let drawn = null; // いま出ているタブ
 function show(html) {
   if (drawn !== tab || !app.querySelector('nav')) { app.style.minHeight = ''; app.innerHTML = html; drawn = tab; return; }
   const y = scrollY, t = document.createElement('div'); t.innerHTML = html;
-  app.style.minHeight = Math.ceil(y + innerHeight) + 'px'; // 下の内容が短くなっても、見ている位置を動かさない
+  if (tab === 'test') app.style.minHeight = Math.ceil(y + innerHeight) + 'px'; // 下の内容が短くなっても、見ている位置を動かさない
   const x = [...app.childNodes], n = [...t.childNodes];
   n.forEach((c, i) => x[i] ? patch(x[i], c) : app.append(c)); x.slice(n.length).forEach(c => c.remove());
   if (Math.abs(scrollY - y) >= 1) scrollTo(0, y);
